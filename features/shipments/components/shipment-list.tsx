@@ -1,0 +1,218 @@
+"use client";
+
+import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  BoxIcon,
+  LoaderCircleIcon,
+  PackageOpenIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  ShipmentRequestError,
+  listShipments,
+} from "@/features/shipments/api/shipments";
+import type { ShipmentStatus, ShipmentSummary } from "@/lib/shipments/contracts";
+import {
+  formatCurrency,
+  formatDateTime,
+  shipmentLifecycleStatusLabels,
+  shipmentStatusLabels,
+} from "@/lib/shipments/presentation";
+import { cn } from "@/lib/utils";
+
+const filters: Array<{ value: ShipmentStatus | ""; label: string }> = [
+  { value: "", label: "Tất cả" },
+  { value: "AwaitingPickup", label: "Chờ lấy" },
+  { value: "InTransit", label: "Đang vận chuyển" },
+  { value: "OutForDelivery", label: "Đang giao" },
+  { value: "Delivered", label: "Đã giao" },
+  { value: "Cancelled", label: "Đã hủy" },
+];
+
+function StatusBadge({ status }: { status: ShipmentStatus }) {
+  return (
+    <span className={cn(
+      "inline-flex rounded-full px-2.5 py-1 text-xs font-bold",
+      status === "Delivered" && "bg-emerald-100 text-emerald-700",
+      status === "Cancelled" && "bg-destructive/10 text-destructive",
+      status !== "Delivered" && status !== "Cancelled" && "bg-primary/10 text-primary",
+    )}>
+      {shipmentStatusLabels[status]}
+    </span>
+  );
+}
+
+function ShipmentCard({ shipment }: { shipment: ShipmentSummary }) {
+  return (
+    <article className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/25 hover:shadow-lg hover:shadow-primary/[0.04]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link href={`/shipments/${shipment.id}`} className="font-mono text-base font-black text-primary hover:underline">
+            {shipment.trackingCode}
+          </Link>
+          <p className="mt-1 text-xs text-muted-foreground">Tạo lúc {formatDateTime(shipment.createdAt)} · {shipmentLifecycleStatusLabels[shipment.lifecycleStatus]}</p>
+        </div>
+        <StatusBadge status={shipment.status} />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-4 border-y py-4 sm:grid-cols-4">
+        <Metric label="Dịch vụ" value={shipment.serviceLevel} />
+        <Metric label="Số kiện" value={`${shipment.parcelCount}`} />
+        <Metric label="Cước" value={formatCurrency(shipment.shippingFee)} />
+        <Metric label="COD" value={formatCurrency(shipment.codAmount)} />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>{shipment.originHubCode} → {shipment.destinationHubCode}</span>
+        <Link href={`/shipments/${shipment.id}`} className="inline-flex items-center gap-1 font-bold text-primary">
+          Xem chi tiết <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 text-sm font-black">{value}</p>
+    </div>
+  );
+}
+
+export function ShipmentList() {
+  const [status, setStatus] = useState<ShipmentStatus | "">("");
+  const [items, setItems] = useState<ShipmentSummary[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [error, setError] = useState<ShipmentRequestError | null>(null);
+
+  const load = useCallback(async (cursor?: string) => {
+    if (cursor) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoading(true);
+    }
+    setError(null);
+    try {
+      const page = await listShipments({ status: status || undefined, cursor });
+      setItems((current) => cursor ? [...current, ...page.items] : page.items);
+      setNextCursor(page.nextCursor);
+    } catch (reason) {
+      setError(reason instanceof ShipmentRequestError
+        ? reason
+        : new ShipmentRequestError("Không thể tải danh sách vận đơn.", "REQUEST_FAILED", 500));
+      if (!cursor) setItems([]);
+    } finally {
+      setIsLoading(false);
+      setIsLoadingMore(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void listShipments({ status: status || undefined })
+      .then((page) => {
+        if (!cancelled) {
+          setItems(page.items);
+          setNextCursor(page.nextCursor);
+          setError(null);
+        }
+      })
+      .catch((reason) => {
+        if (!cancelled) {
+          setItems([]);
+          setError(reason instanceof ShipmentRequestError
+            ? reason
+            : new ShipmentRequestError("Không thể tải danh sách vận đơn.", "REQUEST_FAILED", 500));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [status]);
+
+  function changeStatus(nextStatus: ShipmentStatus | "") {
+    setIsLoading(true);
+    setItems([]);
+    setNextCursor(null);
+    setStatus(nextStatus);
+  }
+
+  return (
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+          {filters.map((filter) => (
+            <Button
+              key={filter.value}
+              type="button"
+              variant={status === filter.value ? "default" : "outline"}
+              onClick={() => changeStatus(filter.value)}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+        <Link href="/shipments/new" className={buttonVariants({ size: "lg", className: "h-10" })}>
+          <PlusIcon /> Tạo vận đơn
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="mt-8 flex items-center justify-center rounded-3xl border bg-card py-20 text-muted-foreground">
+          <LoaderCircleIcon className="mr-2 size-5 animate-spin" /> Đang tải vận đơn…
+        </div>
+      ) : error ? (
+        <div className="mt-8 rounded-3xl border border-destructive/20 bg-destructive/5 p-6 text-center">
+          <AlertCircleIcon className="mx-auto size-7 text-destructive" />
+          <p className="mt-3 text-sm text-destructive">{error.message}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {error.code === "MERCHANT_REQUIRED" ? (
+              <Link href="/merchant/onboarding" className={buttonVariants({ size: "lg" })}>
+                Xem đăng ký Merchant
+              </Link>
+            ) : error.code === "UNAUTHENTICATED" ? (
+              <Link href="/login" className={buttonVariants({ size: "lg" })}>Đăng nhập</Link>
+            ) : (
+              <Button type="button" size="lg" onClick={() => void load()}>
+                <RefreshCwIcon /> Thử lại
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : items.length ? (
+        <>
+          <div className="mt-8 grid gap-4 lg:grid-cols-2">
+            {items.map((shipment) => <ShipmentCard key={shipment.id} shipment={shipment} />)}
+          </div>
+          {nextCursor ? (
+            <div className="mt-8 text-center">
+              <Button type="button" variant="outline" size="lg" disabled={isLoadingMore} onClick={() => void load(nextCursor)}>
+                {isLoadingMore ? <LoaderCircleIcon className="animate-spin" /> : <PackageOpenIcon />}
+                Xem thêm
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="mt-8 rounded-3xl border bg-card py-16 text-center">
+          <BoxIcon className="mx-auto size-10 text-muted-foreground" />
+          <h2 className="mt-4 font-heading text-xl font-black">Chưa có vận đơn phù hợp</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Tạo vận đơn đầu tiên để bắt đầu giao hàng cùng Pavex.</p>
+        </div>
+      )}
+    </div>
+  );
+}

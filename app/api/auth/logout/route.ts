@@ -1,19 +1,31 @@
-import { logout } from "@/lib/auth/backend";
-import { empty } from "@/lib/auth/responses";
-import { clearTokens, readTokens } from "@/lib/auth/session";
 import type { NextRequest } from "next/server";
 
+import { revokeRefreshToken } from "@/lib/auth/backend";
+import { authEmpty } from "@/lib/auth/responses";
+import {
+  clearSessionCookies,
+  readSessionTokens,
+} from "@/lib/auth/session";
+
 export const runtime = "nodejs";
+
 export async function POST(request: NextRequest) {
-  const token = readTokens(request).refreshToken;
-  if (token) {
+  const { refreshToken } = readSessionTokens(request);
+
+  if (refreshToken) {
     try {
-      await logout(token);
+      const revoked = await revokeRefreshToken(refreshToken);
+
+      if (!revoked) {
+        console.error("[auth-session] logout revocation was rejected upstream.");
+      }
     } catch {
-      console.error("[api:logout] backend unavailable");
+      console.error("[auth-session] logout revocation failed.");
     }
   }
-  const response = empty();
-  clearTokens(response);
+
+  const response = authEmpty();
+  clearSessionCookies(response);
+
   return response;
 }

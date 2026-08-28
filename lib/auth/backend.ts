@@ -1,30 +1,50 @@
+import "server-only";
+
 import { ApiClientError, apiFetch } from "@/lib/api/client";
+
 import {
-  parseCurrentUser,
-  parseRegisterResult,
-  parseTokens,
+  type AcceptInviteInput,
   type AuthTokens,
+  type ChangePasswordInput,
+  type CustomerProfileInput,
   type CurrentUser,
-  type LoginInput,
-  type RegisterResult,
+  type LoginCredentials,
+  type RegistrationInput,
+  type RegistrationResult,
+  type ResetPasswordInput,
+  type SessionListItem,
+  parseAuthTokens,
+  parseCurrentUser,
+  parseRegistrationResult,
+  parseSessionList,
 } from "./contracts";
 
-export type BackendResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; retryAfter: string | null };
+export type BackendFailure = {
+  ok: false;
+  status: number;
+  retryAfter: string | null;
+};
 
-async function json(response: Response) {
+export type BackendResult<T> =
+  | {
+      ok: true;
+      data: T;
+    }
+  | BackendFailure;
+
+async function readJson(response: Response) {
   try {
     return (await response.json()) as unknown;
   } catch (cause) {
     throw new ApiClientError(
       "invalid-response",
-      "Backend returned invalid JSON.",
+      "The Kotlin API Gateway returned invalid JSON.",
       { cause },
     );
   }
 }
-function failed(response: Response): BackendResult<never> {
+
+function failureFrom(response: Response): BackendFailure {
   return {
     ok: false,
     status: response.status,
@@ -32,73 +52,310 @@ function failed(response: Response): BackendResult<never> {
   };
 }
 
-export async function login(
-  input: LoginInput,
+export async function loginWithPassword(
+  credentials: LoginCredentials,
 ): Promise<BackendResult<AuthTokens>> {
   const response = await apiFetch("/api/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      email: credentials.login.trim().toLowerCase(),
+      password: credentials.password,
+    }),
   });
-  if (!response.ok) return failed(response);
-  const data = parseTokens(await json(response));
-  if (!data)
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const tokens = parseAuthTokens(await readJson(response));
+
+  if (!tokens) {
     throw new ApiClientError(
       "invalid-response",
-      "Invalid login response contract.",
+      "The login response did not contain valid tokens.",
     );
-  return { ok: true, data };
+  }
+
+  return { ok: true, data: tokens };
 }
-export async function register(
-  input: LoginInput,
-): Promise<BackendResult<RegisterResult>> {
-  const response = await apiFetch("/api/v1/auth/register", {
+
+export async function loginWithGoogle(
+  idToken: string,
+): Promise<BackendResult<AuthTokens>> {
+  const response = await apiFetch("/api/v1/auth/google", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({ idToken }),
   });
-  if (!response.ok) return failed(response);
-  const data = parseRegisterResult(await json(response));
-  if (!data)
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const tokens = parseAuthTokens(await readJson(response));
+
+  if (!tokens) {
     throw new ApiClientError(
       "invalid-response",
-      "Invalid register response contract.",
+      "The Google login response did not contain valid tokens.",
     );
-  return { ok: true, data };
+  }
+
+  return { ok: true, data: tokens };
 }
-export async function refresh(
+
+export async function refreshAuthTokens(
   refreshToken: string,
 ): Promise<BackendResult<AuthTokens>> {
   const response = await apiFetch("/api/v1/auth/refresh", {
     method: "POST",
     body: JSON.stringify({ refreshToken }),
   });
-  if (!response.ok) return failed(response);
-  const data = parseTokens(await json(response));
-  if (!data)
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const tokens = parseAuthTokens(await readJson(response));
+
+  if (!tokens) {
     throw new ApiClientError(
       "invalid-response",
-      "Invalid refresh response contract.",
+      "The refresh response did not contain valid tokens.",
     );
-  return { ok: true, data };
+  }
+
+  return { ok: true, data: tokens };
 }
-export async function currentUser(
-  accessToken: string,
-): Promise<BackendResult<CurrentUser>> {
-  const response = await apiFetch("/api/v1/auth/me", {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
-  if (!response.ok) return failed(response);
-  const data = parseCurrentUser(await json(response));
-  if (!data)
-    throw new ApiClientError(
-      "invalid-response",
-      "Invalid current user response contract.",
-    );
-  return { ok: true, data };
-}
-export async function logout(refreshToken: string) {
+
+export async function revokeRefreshToken(refreshToken: string) {
   const response = await apiFetch("/api/v1/auth/logout", {
     method: "POST",
     body: JSON.stringify({ refreshToken }),
   });
+
   return response.ok || response.status === 401;
+}
+
+export async function getCurrentUser(
+  accessToken: string,
+): Promise<BackendResult<CurrentUser>> {
+  const response = await apiFetch("/api/v1/auth/me", {
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const user = parseCurrentUser(await readJson(response));
+
+  if (!user) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The current-user response did not match the expected contract.",
+    );
+  }
+
+  return { ok: true, data: user };
+}
+
+export async function registerCustomer(
+  input: RegistrationInput,
+): Promise<BackendResult<RegistrationResult>> {
+  const response = await apiFetch("/api/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const result = parseRegistrationResult(await readJson(response));
+
+  if (!result) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The registration response did not match the expected contract.",
+    );
+  }
+
+  return { ok: true, data: result };
+}
+
+export async function verifyCustomerEmail(
+  token: string,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function resendCustomerVerification(
+  email: string,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function requestCustomerPasswordReset(
+  email: string,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function resetCustomerPassword(
+  input: ResetPasswordInput,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function acceptInvitation(
+  input: AcceptInviteInput,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/accept-invite", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function updateCustomerProfile(
+  accessToken: string,
+  input: CustomerProfileInput,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/me/profile", {
+    method: "PATCH",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      ...input,
+      gender: input.gender.toUpperCase(),
+    }),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function changePassword(
+  accessToken: string,
+  input: ChangePasswordInput,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/change-password", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+export async function getActiveSessions(
+  accessToken: string,
+): Promise<BackendResult<SessionListItem[]>> {
+  const response = await apiFetch("/api/v1/auth/sessions", {
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const sessions = parseSessionList(await readJson(response));
+
+  if (!sessions) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The sessions response did not match the expected contract.",
+    );
+  }
+
+  return { ok: true, data: sessions };
+}
+
+export async function revokeActiveSession(
+  accessToken: string,
+  sessionId: string,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch(`/api/v1/auth/sessions/${sessionId}`, {
+    method: "DELETE",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
+}
+
+export async function logoutAllSessions(
+  accessToken: string,
+): Promise<BackendResult<null>> {
+  const response = await apiFetch("/api/v1/auth/logout-all", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  return { ok: true, data: null };
 }

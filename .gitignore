@@ -2,7 +2,7 @@
 
 # dependencies
 /node_modules
-/.pnpm-store/
+/.pnpm-store
 /.pnp
 .pnp.*
 .yarn/*
@@ -34,6 +34,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+
+# local rewrite reference
+/_legacy-reference
+/core-api
 
 # vercel
 .vercel

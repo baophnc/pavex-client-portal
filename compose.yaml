@@ -1,0 +1,26 @@
+name: pavex-customer-web
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    environment:
+      NODE_ENV: development
+      API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:8080}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - pavex-customer-web-node-modules:/app/node_modules
+      - pavex-customer-web-next:/app/.next
+    restart: unless-stopped
+
+volumes:
+  pavex-customer-web-node-modules:
+  pavex-customer-web-next:

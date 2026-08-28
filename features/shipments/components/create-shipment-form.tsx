@@ -1,0 +1,678 @@
+"use client";
+
+import {
+  AlertCircleIcon,
+  BoxIcon,
+  CheckCircle2Icon,
+  Clock3Icon,
+  LoaderCircleIcon,
+  MapPinIcon,
+  PackagePlusIcon,
+  PlusIcon,
+  ReceiptTextIcon,
+  Trash2Icon,
+  TruckIcon,
+  ZapIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  AddressRequestError,
+  getProvinces,
+  getWards,
+} from "@/features/addresses/api/addresses";
+import {
+  PricingRequestError,
+  requestPricingQuote,
+} from "@/features/pricing/api/pricing";
+import {
+  ShipmentRequestError,
+  submitShipment,
+} from "@/features/shipments/api/shipments";
+import type { Province, Ward } from "@/lib/addresses/contracts";
+import type { PricingOption, PricingQuote } from "@/lib/pricing/contracts";
+import {
+  goodsCategories,
+  type GoodsCategory,
+  type ShipmentAddressInput,
+  type ShippingFeePayer,
+} from "@/lib/shipments/contracts";
+import {
+  formatCurrency,
+  goodsCategoryLabels,
+} from "@/lib/shipments/presentation";
+import { cn } from "@/lib/utils";
+
+type AddressDraft = ShipmentAddressInput;
+type ParcelDraft = {
+  key: string;
+  description: string;
+  quantity: string;
+  category: GoodsCategory;
+  isFragile: boolean;
+  weightKg: string;
+  lengthCm: string;
+  widthCm: string;
+  heightCm: string;
+};
+
+const emptyAddress: AddressDraft = {
+  contactName: "",
+  contactPhone: "",
+  addressLine: "",
+  provinceCode: "",
+  wardCode: "",
+};
+
+function newParcel(key = crypto.randomUUID()): ParcelDraft {
+  return {
+    key,
+    description: "",
+    quantity: "1",
+    category: "Other",
+    isFragile: false,
+    weightKg: "1",
+    lengthCm: "20",
+    widthCm: "15",
+    heightCm: "10",
+  };
+}
+
+const selectClassName =
+  "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+
+function AddressFields({
+  title,
+  tone,
+  value,
+  provinces,
+  onChange,
+}: {
+  title: string;
+  tone: "primary" | "accent";
+  value: AddressDraft;
+  provinces: Province[];
+  onChange: (value: AddressDraft) => void;
+}) {
+  const [wards, setWards] = useState<Ward[]>([]);
+  const [isLoadingWards, setIsLoadingWards] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!value.provinceCode) {
+      return;
+    }
+
+    void getWards(value.provinceCode)
+      .then((items) => {
+        if (!cancelled) setWards(items);
+      })
+      .catch(() => {
+        if (!cancelled) setWards([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingWards(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [value.provinceCode]);
+
+  function update(patch: Partial<AddressDraft>) {
+    onChange({ ...value, ...patch });
+  }
+
+  return (
+    <fieldset className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+      <legend className="sr-only">{title}</legend>
+      <div className="mb-5 flex items-center gap-3">
+        <span className={cn(
+          "flex size-10 items-center justify-center rounded-2xl",
+          tone === "primary"
+            ? "bg-primary/10 text-primary"
+            : "bg-brand-accent/25 text-brand-accent-foreground",
+        )}>
+          <MapPinIcon className="size-5" />
+        </span>
+        <h2 className="font-heading text-lg font-black">{title}</h2>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Họ tên" id={`${title}-name`}>
+          <Input
+            id={`${title}-name`}
+            value={value.contactName}
+            maxLength={120}
+            className="h-11"
+            onChange={(event) => update({ contactName: event.target.value })}
+          />
+        </Field>
+        <Field label="Số điện thoại" id={`${title}-phone`}>
+          <Input
+            id={`${title}-phone`}
+            inputMode="tel"
+            placeholder="09xxxxxxxx"
+            value={value.contactPhone}
+            maxLength={10}
+            className="h-11"
+            onChange={(event) => update({ contactPhone: event.target.value })}
+          />
+        </Field>
+        <Field label="Tỉnh / Thành phố" id={`${title}-province`}>
+          <select
+            id={`${title}-province`}
+            className={selectClassName}
+            value={value.provinceCode}
+            onChange={(event) => {
+              setWards([]);
+              setIsLoadingWards(Boolean(event.target.value));
+              update({
+                provinceCode: event.target.value,
+                wardCode: "",
+              });
+            }}
+          >
+            <option value="">Chọn tỉnh/thành</option>
+            {provinces.map((province) => (
+              <option key={province.code} value={province.code}>
+                {province.fullName}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Phường / Xã" id={`${title}-ward`}>
+          <select
+            id={`${title}-ward`}
+            className={selectClassName}
+            value={value.wardCode}
+            disabled={!value.provinceCode || isLoadingWards}
+            onChange={(event) => update({ wardCode: event.target.value })}
+          >
+            <option value="">
+              {isLoadingWards ? "Đang tải…" : "Chọn phường/xã"}
+            </option>
+            {wards.map((ward) => (
+              <option key={ward.code} value={ward.code}>{ward.fullName}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Số nhà, tên đường" id={`${title}-line`}>
+            <Input
+              id={`${title}-line`}
+              value={value.addressLine}
+              maxLength={500}
+              className="h-11"
+              onChange={(event) => update({ addressLine: event.target.value })}
+            />
+          </Field>
+        </div>
+      </div>
+    </fieldset>
+  );
+}
+
+function Field({
+  label,
+  id,
+  children,
+}: {
+  label: string;
+  id: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function ParcelCard({
+  parcel,
+  index,
+  canDelete,
+  onChange,
+  onDelete,
+}: {
+  parcel: ParcelDraft;
+  index: number;
+  canDelete: boolean;
+  onChange: (parcel: ParcelDraft) => void;
+  onDelete: () => void;
+}) {
+  function update(patch: Partial<ParcelDraft>) {
+    onChange({ ...parcel, ...patch });
+  }
+
+  return (
+    <article className="rounded-2xl border bg-background p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BoxIcon className="size-4.5" />
+          </span>
+          <h3 className="font-black">Kiện {index + 1}</h3>
+        </div>
+        {canDelete ? (
+          <Button type="button" variant="ghost" size="icon" aria-label={`Xóa kiện ${index + 1}`} onClick={onDelete}>
+            <Trash2Icon className="text-destructive" />
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-2">
+          <Field label="Mô tả hàng hóa" id={`parcel-${parcel.key}-description`}>
+            <Input
+              id={`parcel-${parcel.key}-description`}
+              value={parcel.description}
+              maxLength={500}
+              className="h-11"
+              placeholder="Ví dụ: Áo thun"
+              onChange={(event) => update({ description: event.target.value })}
+            />
+          </Field>
+        </div>
+        <Field label="Loại hàng" id={`parcel-${parcel.key}-category`}>
+          <select
+            id={`parcel-${parcel.key}-category`}
+            className={selectClassName}
+            value={parcel.category}
+            onChange={(event) => update({ category: event.target.value as GoodsCategory })}
+          >
+            {goodsCategories.map((category) => (
+              <option key={category} value={category}>{goodsCategoryLabels[category]}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Số lượng" id={`parcel-${parcel.key}-quantity`}>
+          <Input
+            id={`parcel-${parcel.key}-quantity`}
+            type="number"
+            min="1"
+            step="1"
+            value={parcel.quantity}
+            className="h-11"
+            onChange={(event) => update({ quantity: event.target.value })}
+          />
+        </Field>
+        {(["weightKg", "lengthCm", "widthCm", "heightCm"] as const).map((field) => (
+          <Field
+            key={field}
+            label={{
+              weightKg: "Cân nặng (kg)",
+              lengthCm: "Dài (cm)",
+              widthCm: "Rộng (cm)",
+              heightCm: "Cao (cm)",
+            }[field]}
+            id={`parcel-${parcel.key}-${field}`}
+          >
+            <Input
+              id={`parcel-${parcel.key}-${field}`}
+              type="number"
+              min="0.01"
+              max={field === "weightKg" ? "30" : "200"}
+              step="0.01"
+              value={parcel[field]}
+              className="h-11"
+              onChange={(event) => update({ [field]: event.target.value })}
+            />
+          </Field>
+        ))}
+      </div>
+
+      <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={parcel.isFragile}
+          className="size-4 accent-primary"
+          onChange={(event) => update({ isFragile: event.target.checked })}
+        />
+        Hàng dễ vỡ, cần lưu ý khi khai thác
+      </label>
+    </article>
+  );
+}
+
+function QuoteOptionCard({
+  option,
+  isCreating,
+  onCreate,
+}: {
+  option: PricingOption;
+  isCreating: boolean;
+  onCreate: () => void;
+}) {
+  const express = option.serviceLevel === "Express";
+  const Icon = express ? ZapIcon : TruckIcon;
+  return (
+    <article className={cn(
+      "rounded-2xl border bg-background p-5",
+      express && "border-primary/30 shadow-lg shadow-primary/[0.05]",
+    )}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Icon className="size-5" />
+          </span>
+          <div>
+            <h3 className="font-black">Pavex {option.serviceLevel}</h3>
+            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock3Icon className="size-3.5" />
+              {option.estimatedMinDays}–{option.estimatedMaxDays} ngày
+            </p>
+          </div>
+        </div>
+        <p className="font-heading text-xl font-black text-primary">
+          {formatCurrency(option.total)}
+        </p>
+      </div>
+      <Button type="button" size="lg" className="mt-5 h-11 w-full" disabled={isCreating} onClick={onCreate}>
+        {isCreating ? <LoaderCircleIcon className="animate-spin" /> : <CheckCircle2Icon />}
+        Chọn và tạo vận đơn
+      </Button>
+    </article>
+  );
+}
+
+function validAddress(address: AddressDraft) {
+  return address.contactName.trim() && /^0\d{9}$/.test(address.contactPhone.trim()) &&
+    address.addressLine.trim() && address.provinceCode && address.wardCode;
+}
+
+function parsePositive(value: string, maximum: number) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 && number <= maximum ? number : null;
+}
+
+export function CreateShipmentForm() {
+  const router = useRouter();
+  const keys = useRef(new Map<string, string>());
+  const [provinces, setProvinces] = useState<Province[]>([]);
+  const [sender, setSender] = useState<AddressDraft>(emptyAddress);
+  const [recipient, setRecipient] = useState<AddressDraft>(emptyAddress);
+  const [parcels, setParcels] = useState<ParcelDraft[]>([newParcel("initial-parcel")]);
+  const [codAmount, setCodAmount] = useState("0");
+  const [declaredValue, setDeclaredValue] = useState("0");
+  const [shippingFeePayer, setShippingFeePayer] = useState<ShippingFeePayer>("Sender");
+  const [merchantReference, setMerchantReference] = useState("");
+  const [note, setNote] = useState("");
+  const [quote, setQuote] = useState<PricingQuote | null>(null);
+  const [quotedFingerprint, setQuotedFingerprint] = useState<string | null>(null);
+  const [isQuoting, setIsQuoting] = useState(false);
+  const [creatingQuoteId, setCreatingQuoteId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getProvinces()
+      .then(setProvinces)
+      .catch((reason) => setError(
+        reason instanceof AddressRequestError
+          ? reason.message
+          : "Không thể tải dữ liệu tỉnh/thành.",
+      ));
+  }, []);
+
+  function pricingSnapshot() {
+    return JSON.stringify({
+      originProvinceCode: sender.provinceCode,
+      originWardCode: sender.wardCode,
+      destinationProvinceCode: recipient.provinceCode,
+      destinationWardCode: recipient.wardCode,
+      codAmount,
+      declaredValue,
+      parcels: parcels.map(({ weightKg, lengthCm, widthCm, heightCm }) => ({
+        weightKg, lengthCm, widthCm, heightCm,
+      })),
+    });
+  }
+
+  function validate() {
+    if (!validAddress(sender) || !validAddress(recipient)) {
+      return "Vui lòng nhập đầy đủ địa chỉ và số điện thoại Việt Nam 10 chữ số.";
+    }
+    if (!parcels.length || parcels.length > 20) return "Mỗi vận đơn cần từ 1 đến 20 kiện.";
+    for (const parcel of parcels) {
+      if (!parcel.description.trim() || !Number.isInteger(Number(parcel.quantity)) || Number(parcel.quantity) < 1) {
+        return "Vui lòng nhập mô tả và số lượng hợp lệ cho từng kiện.";
+      }
+      if (
+        !parsePositive(parcel.weightKg, 30) ||
+        !parsePositive(parcel.lengthCm, 200) ||
+        !parsePositive(parcel.widthCm, 200) ||
+        !parsePositive(parcel.heightCm, 200)
+      ) return "Mỗi kiện tối đa 30 kg và mỗi chiều tối đa 200 cm.";
+    }
+    const cod = Number(codAmount);
+    const declared = Number(declaredValue);
+    if (!Number.isFinite(cod) || cod < 0 || cod > 20_000_000 || !Number.isFinite(declared) || declared < 0 || declared > 20_000_000) {
+      return "COD và giá trị khai báo phải từ 0 đến 20 triệu đồng.";
+    }
+    return null;
+  }
+
+  async function handleQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = validate();
+    if (message) {
+      setError(message);
+      setErrorCode("INVALID_FORM");
+      return;
+    }
+
+    setIsQuoting(true);
+    setError(null);
+    setErrorCode(null);
+    try {
+      const metrics = parcels.map((parcel) => ({
+        weightKg: Number(parcel.weightKg),
+        lengthCm: Number(parcel.lengthCm),
+        widthCm: Number(parcel.widthCm),
+        heightCm: Number(parcel.heightCm),
+      }));
+      const first = metrics[0]!;
+      const result = await requestPricingQuote({
+        originProvinceCode: sender.provinceCode,
+        originWardCode: sender.wardCode,
+        destinationProvinceCode: recipient.provinceCode,
+        destinationWardCode: recipient.wardCode,
+        ...first,
+        parcels: metrics,
+        codAmount: Number(codAmount),
+        declaredValue: Number(declaredValue),
+      });
+      setQuote(result);
+      setQuotedFingerprint(pricingSnapshot());
+    } catch (reason) {
+      setQuote(null);
+      setQuotedFingerprint(null);
+      setError(reason instanceof PricingRequestError ? reason.message : "Không thể tính cước.");
+      setErrorCode(reason instanceof PricingRequestError ? reason.code : "QUOTE_FAILED");
+    } finally {
+      setIsQuoting(false);
+    }
+  }
+
+  async function handleCreate(option: PricingOption) {
+    const message = validate();
+    if (message) {
+      setError(message);
+      return;
+    }
+    if (quotedFingerprint !== pricingSnapshot()) {
+      setError("Thông tin tuyến đường hoặc kiện hàng đã thay đổi. Vui lòng tính cước lại.");
+      return;
+    }
+
+    setCreatingQuoteId(option.quoteId);
+    setError(null);
+    setErrorCode(null);
+    let key = keys.current.get(option.quoteId);
+    if (!key) {
+      key = crypto.randomUUID();
+      keys.current.set(option.quoteId, key);
+    }
+
+    try {
+      const shipment = await submitShipment({
+        quoteId: option.quoteId,
+        merchantReference: merchantReference.trim() || null,
+        sender: { ...sender, contactName: sender.contactName.trim(), contactPhone: sender.contactPhone.trim(), addressLine: sender.addressLine.trim() },
+        recipient: { ...recipient, contactName: recipient.contactName.trim(), contactPhone: recipient.contactPhone.trim(), addressLine: recipient.addressLine.trim() },
+        shippingFeePayer,
+        parcels: parcels.map((parcel) => ({
+          description: parcel.description.trim(),
+          quantity: Number(parcel.quantity),
+          category: parcel.category,
+          isFragile: parcel.isFragile,
+        })),
+        note: note.trim() || null,
+      }, key);
+      router.push(`/shipments/${shipment.id}`);
+      router.refresh();
+    } catch (reason) {
+      if (reason instanceof ShipmentRequestError) {
+        setError(reason.message);
+        setErrorCode(reason.code);
+        if (reason.code === "QUOTE_EXPIRED") {
+          setQuote(null);
+          setQuotedFingerprint(null);
+        }
+      } else {
+        setError("Không thể tạo vận đơn. Vui lòng thử lại.");
+      }
+    } finally {
+      setCreatingQuoteId(null);
+    }
+  }
+
+  return (
+    <form onSubmit={handleQuote} className="grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <AddressFields title="Người gửi" tone="primary" value={sender} provinces={provinces} onChange={setSender} />
+        <AddressFields title="Người nhận" tone="accent" value={recipient} provinces={provinces} onChange={setRecipient} />
+      </div>
+
+      <section className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <PackagePlusIcon className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-heading text-lg font-black">Kiện hàng</h2>
+              <p className="text-xs text-muted-foreground">Tối đa 20 kiện trong một vận đơn</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={parcels.length >= 20}
+            onClick={() => setParcels((current) => [...current, newParcel()])}
+          >
+            <PlusIcon /> Thêm kiện
+          </Button>
+        </div>
+        <div className="mt-5 grid gap-4">
+          {parcels.map((parcel, index) => (
+            <ParcelCard
+              key={parcel.key}
+              parcel={parcel}
+              index={index}
+              canDelete={parcels.length > 1}
+              onChange={(next) => setParcels((current) => current.map((item) => item.key === parcel.key ? next : item))}
+              onDelete={() => setParcels((current) => current.filter((item) => item.key !== parcel.key))}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ReceiptTextIcon className="size-5" />
+          </span>
+          <h2 className="font-heading text-lg font-black">Thanh toán & ghi chú</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Thu hộ COD (₫)" id="cod-amount">
+            <Input id="cod-amount" type="number" min="0" max="20000000" step="1000" value={codAmount} className="h-11" onChange={(event) => setCodAmount(event.target.value)} />
+          </Field>
+          <Field label="Giá trị khai báo (₫)" id="declared-value">
+            <Input id="declared-value" type="number" min="0" max="20000000" step="1000" value={declaredValue} className="h-11" onChange={(event) => setDeclaredValue(event.target.value)} />
+          </Field>
+          <Field label="Người trả cước" id="fee-payer">
+            <select id="fee-payer" className={selectClassName} value={shippingFeePayer} onChange={(event) => setShippingFeePayer(event.target.value as ShippingFeePayer)}>
+              <option value="Sender">Người gửi</option>
+              <option value="Recipient">Người nhận</option>
+            </select>
+          </Field>
+          <Field label="Mã đơn phía Merchant" id="merchant-reference">
+            <Input id="merchant-reference" value={merchantReference} maxLength={100} className="h-11" placeholder="Không bắt buộc" onChange={(event) => setMerchantReference(event.target.value)} />
+          </Field>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Field label="Ghi chú giao hàng" id="shipment-note">
+              <textarea id="shipment-note" value={note} maxLength={1000} rows={3} className="w-full rounded-xl border bg-background px-3.5 py-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40" onChange={(event) => setNote(event.target.value)} />
+            </Field>
+          </div>
+        </div>
+      </section>
+
+      {error ? (
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+          <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p>{error}</p>
+            {errorCode === "MERCHANT_REQUIRED" ? (
+              <Link href="/merchant/onboarding" className="mt-2 inline-block font-bold underline underline-offset-4">
+                Xem trạng thái đăng ký Merchant
+              </Link>
+            ) : null}
+            {errorCode === "UNAUTHENTICATED" ? (
+              <Link href="/login" className="mt-2 inline-block font-bold underline underline-offset-4">
+                Đăng nhập để tiếp tục
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" className="h-12 px-7" disabled={isQuoting || creatingQuoteId !== null}>
+          {isQuoting ? <LoaderCircleIcon className="animate-spin" /> : <ReceiptTextIcon />}
+          Tính cước cho {parcels.length} kiện
+        </Button>
+      </div>
+
+      {quote ? (
+        <section className="rounded-3xl border bg-surface-subtle p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-black tracking-[0.14em] text-primary uppercase">Báo giá sẵn sàng</p>
+              <h2 className="mt-2 font-heading text-2xl font-black">Chọn tốc độ giao phù hợp</h2>
+            </div>
+            <p className="text-xs text-muted-foreground">Báo giá áp dụng cho {quote.parcelCount} kiện</p>
+          </div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {quote.options.map((option) => (
+              <QuoteOptionCard
+                key={option.quoteId}
+                option={option}
+                isCreating={creatingQuoteId === option.quoteId}
+                onCreate={() => void handleCreate(option)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </form>
+  );
+}

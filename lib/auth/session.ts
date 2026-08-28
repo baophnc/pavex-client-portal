@@ -1,33 +1,51 @@
+import "server-only";
+
 import type { NextRequest, NextResponse } from "next/server";
+
 import type { AuthTokens } from "./contracts";
 
-const ACCESS = "pavex_access";
-const REFRESH = "pavex_refresh";
-const options = {
+const ACCESS_TOKEN_COOKIE = "pavex_access";
+const REFRESH_TOKEN_COOKIE = "pavex_refresh";
+
+const ACCESS_TOKEN_MAX_AGE = 15 * 60;
+const REFRESH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60;
+
+const sharedCookieOptions = {
   httpOnly: true,
-  sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
   path: "/",
   priority: "high" as const,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
 };
 
-export function readTokens(request: NextRequest) {
+export function readSessionTokens(request: NextRequest) {
   return {
-    accessToken: request.cookies.get(ACCESS)?.value,
-    refreshToken: request.cookies.get(REFRESH)?.value,
+    accessToken: request.cookies.get(ACCESS_TOKEN_COOKIE)?.value,
+    refreshToken: request.cookies.get(REFRESH_TOKEN_COOKIE)?.value,
   };
 }
-export function setTokens(response: NextResponse, tokens: AuthTokens) {
-  response.cookies.set(ACCESS, tokens.accessToken, {
-    ...options,
-    maxAge: Math.max(60, Math.floor(tokens.expiresIn)),
+
+export function setSessionCookies(
+  response: NextResponse,
+  tokens: AuthTokens,
+) {
+  response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
+    ...sharedCookieOptions,
+    maxAge: ACCESS_TOKEN_MAX_AGE,
   });
-  response.cookies.set(REFRESH, tokens.refreshToken, {
-    ...options,
-    maxAge: 30 * 24 * 60 * 60,
+  response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, {
+    ...sharedCookieOptions,
+    maxAge: REFRESH_TOKEN_MAX_AGE,
   });
 }
-export function clearTokens(response: NextResponse) {
-  response.cookies.set(ACCESS, "", { ...options, maxAge: 0 });
-  response.cookies.set(REFRESH, "", { ...options, maxAge: 0 });
+
+export function clearSessionCookies(response: NextResponse) {
+  response.cookies.set(ACCESS_TOKEN_COOKIE, "", {
+    ...sharedCookieOptions,
+    maxAge: 0,
+  });
+  response.cookies.set(REFRESH_TOKEN_COOKIE, "", {
+    ...sharedCookieOptions,
+    maxAge: 0,
+  });
 }

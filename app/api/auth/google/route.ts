@@ -1,0 +1,91 @@
+import type { NextRequest } from "next/server";
+
+import {
+  getCurrentUser,
+  loginWithGoogle,
+  revokeRefreshToken,
+} from "@/lib/auth/backend";
+import { canUseCustomerWeb } from "@/lib/account/access";
+import { parseGoogleIdToken } from "@/lib/auth/contracts";
+import {
+  authError,
+  authJson,
+  backendFailureResponse,
+  infrastructureErrorResponse,
+} from "@/lib/auth/responses";
+import { setSessionCookies } from "@/lib/auth/session";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest) {
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return invalidRequest();
+  }
+
+  const idToken = parseGoogleIdToken(body);
+
+  if (!idToken) {
+    return invalidRequest();
+  }
+
+  try {
+    const result = await loginWithGoogle(idToken);
+
+    if (!result.ok) {
+      if (result.status === 401) {
+        return authError(
+          "GOOGLE_AUTH_FAILED",
+          "Google không thể xác minh tài khoản này. Vui lòng thử lại.",
+          401,
+        );
+      }
+
+      return backendFailureResponse(result);
+    }
+
+    const userResult = await getCurrentUser(result.data.accessToken);
+
+    if (!userResult.ok) {
+      return backendFailureResponse(userResult);
+    }
+
+    if (!canUseCustomerWeb(userResult.data)) {
+      await revokeRejectedSession(result.data.refreshToken);
+      return authError(
+        "WEB_ACCESS_DENIED",
+        "Tài khoản này không được phép sử dụng Customer & Merchant Web.",
+        403,
+      );
+    }
+
+    const response = authJson({
+      authenticated: true,
+      user: userResult.data,
+    });
+    setSessionCookies(response, result.data);
+
+    return response;
+  } catch (error) {
+    return infrastructureErrorResponse(error, "google-login");
+  }
+}
+
+function invalidRequest() {
+  return authError(
+    "INVALID_GOOGLE_CREDENTIAL",
+    "Thông tin xác thực Google không hợp lệ.",
+    400,
+  );
+}
+
+async function revokeRejectedSession(refreshToken: string) {
+  try {
+    await revokeRefreshToken(refreshToken);
+  } catch {
+    console.error("[auth-session] failed to revoke a rejected Google session.");
+  }
+}

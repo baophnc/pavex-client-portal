@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+npm-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+Dockerfile*
+compose*.yaml
+compose*.yml

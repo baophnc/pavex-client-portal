@@ -1,36 +1,70 @@
-import { register } from "@/lib/auth/backend";
-import { parseRegisterInput } from "@/lib/auth/contracts";
-import {
-  backendError,
-  error,
-  infrastructureError,
-  json,
-} from "@/lib/auth/responses";
 import type { NextRequest } from "next/server";
 
+import { registerCustomer } from "@/lib/auth/backend";
+import { parseRegistrationInput } from "@/lib/auth/contracts";
+import {
+  authError,
+  authJson,
+  backendFailureResponse,
+  infrastructureErrorResponse,
+} from "@/lib/auth/responses";
+
 export const runtime = "nodejs";
+
 export async function POST(request: NextRequest) {
   let body: unknown;
+
   try {
     body = await request.json();
   } catch {
-    return error("INVALID_REQUEST", "Dữ liệu đăng ký không hợp lệ.", 400);
-  }
-  const input = parseRegisterInput(body);
-  if (!input)
-    return error(
-      "INVALID_REGISTRATION",
-      "Email không hợp lệ hoặc mật khẩu phải có ít nhất 8 ký tự.",
+    return authError(
+      "INVALID_REQUEST",
+      "Dữ liệu đăng ký không hợp lệ.",
       400,
     );
+  }
+
+  const input = parseRegistrationInput(body);
+
+  if (!input) {
+    return authError(
+      "INVALID_REGISTRATION",
+      "Email hoặc mật khẩu chưa đáp ứng yêu cầu.",
+      400,
+    );
+  }
+
   try {
-    const result = await register(input);
-    if (!result.ok)
-      return result.status === 409
-        ? error("EMAIL_EXISTS", "Email này đã được đăng ký.", 409)
-        : backendError(result);
-    return json({ registered: true, user: result.data }, 201);
-  } catch (cause) {
-    return infrastructureError(cause, "register");
+    const result = await registerCustomer(input);
+
+    if (!result.ok) {
+      if (result.status === 409) {
+        return authError(
+          "EMAIL_ALREADY_REGISTERED",
+          "Email này đã được đăng ký.",
+          409,
+        );
+      }
+
+      if (result.status === 400) {
+        return authError(
+          "INVALID_REGISTRATION",
+          "Email hoặc mật khẩu chưa đáp ứng yêu cầu.",
+          400,
+        );
+      }
+
+      return backendFailureResponse(result);
+    }
+
+    return authJson(
+      {
+        registered: true,
+        emailVerificationRequired: result.data.emailVerificationRequired,
+      },
+      201,
+    );
+  } catch (error) {
+    return infrastructureErrorResponse(error, "register");
   }
 }

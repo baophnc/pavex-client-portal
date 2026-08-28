@@ -1,8 +1,15 @@
-const API_TIMEOUT_MS = 10_000;
+import "server-only";
+
+const API_REQUEST_TIMEOUT_MS = 10_000;
+
+export type ApiClientErrorKind =
+  | "configuration"
+  | "invalid-response"
+  | "unavailable";
 
 export class ApiClientError extends Error {
   constructor(
-    public readonly kind: "configuration" | "unavailable" | "invalid-response",
+    public readonly kind: ApiClientErrorKind,
     message: string,
     options?: ErrorOptions,
   ) {
@@ -11,46 +18,60 @@ export class ApiClientError extends Error {
   }
 }
 
-function apiBaseUrl() {
-  const configured = process.env.API_BASE_URL?.trim();
-  if (!configured)
+function getApiBaseUrl() {
+  const value = process.env.API_BASE_URL?.trim();
+
+  if (!value) {
     throw new ApiClientError(
       "configuration",
       "API_BASE_URL is not configured.",
     );
+  }
+
+  let url: URL;
+
   try {
-    const url = new URL(configured);
-    if (!["http:", "https:"].includes(url.protocol))
-      throw new Error("Invalid protocol");
-    return url;
+    url = new URL(value);
   } catch (cause) {
     throw new ApiClientError(
       "configuration",
-      "API_BASE_URL must be a valid HTTP(S) URL.",
+      "API_BASE_URL is not a valid URL.",
       { cause },
     );
   }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new ApiClientError(
+      "configuration",
+      "API_BASE_URL must use HTTP or HTTPS.",
+    );
+  }
+
+  return url;
 }
 
 export async function apiFetch(path: string, init: RequestInit = {}) {
+  const baseUrl = getApiBaseUrl();
+  const url = new URL(path, baseUrl);
   const headers = new Headers(init.headers);
+
   headers.set("accept", "application/json");
-  headers.set("x-request-id", crypto.randomUUID());
-  if (init.body !== undefined && !headers.has("content-type"))
+
+  if (init.body !== undefined && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
+  }
 
   try {
-    return await fetch(new URL(path, apiBaseUrl()), {
+    return await fetch(url, {
       ...init,
       cache: "no-store",
       headers,
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(API_REQUEST_TIMEOUT_MS),
     });
   } catch (cause) {
-    if (cause instanceof ApiClientError) throw cause;
     throw new ApiClientError(
       "unavailable",
-      "Kotlin API Gateway is unavailable.",
+      "The Kotlin API Gateway could not be reached.",
       { cause },
     );
   }

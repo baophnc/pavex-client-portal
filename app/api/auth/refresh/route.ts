@@ -1,36 +1,51 @@
-import { refresh } from "@/lib/auth/backend";
-import {
-  backendError,
-  error,
-  infrastructureError,
-  json,
-} from "@/lib/auth/responses";
-import { clearTokens, readTokens, setTokens } from "@/lib/auth/session";
 import type { NextRequest } from "next/server";
 
+import { refreshAuthTokens } from "@/lib/auth/backend";
+import {
+  authError,
+  authJson,
+  backendFailureResponse,
+  infrastructureErrorResponse,
+} from "@/lib/auth/responses";
+import {
+  clearSessionCookies,
+  readSessionTokens,
+  setSessionCookies,
+} from "@/lib/auth/session";
+
 export const runtime = "nodejs";
+
 export async function POST(request: NextRequest) {
-  const token = readTokens(request).refreshToken;
-  if (!token) {
-    const response = error(
+  const { refreshToken } = readSessionTokens(request);
+
+  if (!refreshToken) {
+    const response = authError(
       "UNAUTHENTICATED",
-      "Không tìm thấy phiên đăng nhập.",
+      "Không tìm thấy phiên đăng nhập để làm mới.",
       401,
     );
-    clearTokens(response);
+    clearSessionCookies(response);
     return response;
   }
+
   try {
-    const result = await refresh(token);
+    const result = await refreshAuthTokens(refreshToken);
+
     if (!result.ok) {
-      const response = backendError(result);
-      if (result.status === 401) clearTokens(response);
+      const response = backendFailureResponse(result);
+
+      if (result.status === 401) {
+        clearSessionCookies(response);
+      }
+
       return response;
     }
-    const response = json({ authenticated: true });
-    setTokens(response, result.data);
+
+    const response = authJson({ authenticated: true });
+    setSessionCookies(response, result.data);
+
     return response;
-  } catch (cause) {
-    return infrastructureError(cause, "refresh");
+  } catch (error) {
+    return infrastructureErrorResponse(error, "refresh");
   }
 }
