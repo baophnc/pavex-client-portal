@@ -30,6 +30,7 @@ import {
   PricingRequestError,
   requestPricingQuote,
 } from "@/features/pricing/api/pricing";
+import { getMerchantPickupAddresses } from "@/features/merchants/api/pickup-addresses";
 import {
   ShipmentRequestError,
   submitShipment,
@@ -418,6 +419,33 @@ export function CreateShipmentForm() {
           ? reason.message
           : "Không thể tải dữ liệu tỉnh/thành.",
       ));
+  }, []);
+
+  useEffect(() => {
+    void getMerchantPickupAddresses()
+      .then((addresses) => {
+        const pickup =
+          addresses.find((address) => address.isDefault) ?? addresses[0];
+
+        if (!pickup) {
+          return;
+        }
+
+        setSender((current) => {
+          const userAlreadyEnteredSender = Object.values(current).some(Boolean);
+
+          return userAlreadyEnteredSender
+            ? current
+            : {
+                contactName: pickup.contactName,
+                contactPhone: pickup.contactPhone,
+                addressLine: pickup.addressLine,
+                provinceCode: pickup.provinceCode,
+                wardCode: pickup.wardCode,
+              };
+        });
+      })
+      .catch(() => undefined);
   }, []);
 
   function pricingSnapshot() {

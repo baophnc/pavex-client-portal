@@ -27,6 +27,19 @@ export type MerchantProfileInput = {
   taxCode: string | null;
 };
 
+export type MerchantPickupAddress = {
+  id: string;
+  name: string;
+  contactName: string;
+  contactPhone: string;
+  addressLine: string;
+  provinceCode: string;
+  wardCode: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -152,4 +165,53 @@ export function parseMerchantProfile(value: unknown): MerchantProfile | null {
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };
+}
+
+function parseMerchantPickupAddress(
+  value: unknown,
+): MerchantPickupAddress | null {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.name !== "string" ||
+    typeof value.contactName !== "string" ||
+    typeof value.contactPhone !== "string" ||
+    typeof value.addressLine !== "string" ||
+    typeof value.provinceCode !== "string" ||
+    typeof value.wardCode !== "string" ||
+    typeof value.isDefault !== "boolean" ||
+    typeof value.createdAt !== "string" ||
+    typeof value.updatedAt !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    name: value.name,
+    contactName: value.contactName,
+    contactPhone: value.contactPhone,
+    addressLine: value.addressLine,
+    provinceCode: value.provinceCode,
+    wardCode: value.wardCode,
+    isDefault: value.isDefault,
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+  };
+}
+
+export function parseMerchantPickupAddresses(
+  value: unknown,
+): MerchantPickupAddress[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const addresses = value.map(parseMerchantPickupAddress);
+
+  return addresses.every(
+    (address): address is MerchantPickupAddress => address !== null,
+  )
+    ? addresses
+    : null;
 }
