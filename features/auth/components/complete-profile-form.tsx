@@ -104,6 +104,13 @@ export function CompleteProfileForm({ returnTo }: CompleteProfileFormProps) {
           return;
         }
 
+        if (!currentUser.emailVerified) {
+          router.replace(
+            `/verify-email?email=${encodeURIComponent(currentUser.email)}`,
+          );
+          return;
+        }
+
         if (currentUser.profileStatus === "Completed") {
           router.replace(returnTo);
           return;

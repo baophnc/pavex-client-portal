@@ -90,6 +90,16 @@ export function LoginForm({ returnTo }: LoginFormProps) {
       router.replace(destination);
       router.refresh();
     } catch (error) {
+      if (
+        error instanceof LoginRequestError &&
+        error.code === "EMAIL_NOT_VERIFIED"
+      ) {
+        router.replace(
+          `/verify-email?email=${encodeURIComponent(values.login.trim().toLowerCase())}`,
+        );
+        return;
+      }
+
       setFormError(
         error instanceof LoginRequestError
           ? error.message
