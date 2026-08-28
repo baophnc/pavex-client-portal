@@ -4,9 +4,11 @@ import { ApiClientError, apiFetch } from "@/lib/api/client";
 import type { BackendFailure, BackendResult } from "@/lib/auth/backend";
 
 import {
+  type MerchantPickupAddress,
   type MerchantProfile,
   type MerchantProfileInput,
   parseMerchantProfile,
+  parseMerchantPickupAddresses,
 } from "./contracts";
 
 function bearer(accessToken: string) {
@@ -102,4 +104,40 @@ export async function submitMerchantVerification(
   return response.ok
     ? { ok: true, data: await profileFrom(response) }
     : failureFrom(response);
+}
+
+export async function getMerchantPickupAddresses(
+  accessToken: string,
+): Promise<BackendResult<MerchantPickupAddress[]>> {
+  const response = await apiFetch(
+    "/api/v1/merchants/me/pickup-addresses",
+    { headers: bearer(accessToken) },
+  );
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  let payload: unknown;
+
+  try {
+    payload = await response.json();
+  } catch (cause) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The Kotlin API Gateway returned invalid pickup address data.",
+      { cause },
+    );
+  }
+
+  const addresses = parseMerchantPickupAddresses(payload);
+
+  if (!addresses) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The Kotlin API Gateway returned invalid pickup address data.",
+    );
+  }
+
+  return { ok: true as const, data: addresses };
 }
