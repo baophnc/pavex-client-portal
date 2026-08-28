@@ -100,8 +100,22 @@ export function parseAuthTokens(value: unknown): AuthTokens | null {
 }
 
 export function parseCurrentUser(value: unknown): CurrentUser | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const roleCodes = isStringArray(value.roles)
+    ? value.roles
+    : isStringArray(value.roleCodes)
+      ? value.roleCodes
+      : null;
+  const permissionCodes = isStringArray(value.permissions)
+    ? value.permissions
+    : isStringArray(value.permissionCodes)
+      ? value.permissionCodes
+      : null;
+
   if (
-    !isRecord(value) ||
     typeof value.userId !== "string" ||
     typeof value.email !== "string" ||
     typeof value.status !== "string" ||
@@ -113,17 +127,30 @@ export function parseCurrentUser(value: unknown): CurrentUser | null {
     typeof value.gender !== "string" ||
     !isNullableString(value.dateOfBirth) ||
     !isNullableString(value.avatarUrl) ||
-    !isStringArray(value.roles) ||
-    !isStringArray(value.permissions)
+    !roleCodes ||
+    !permissionCodes
   ) {
     return null;
   }
 
+  const status = value.status === "ACTIVE"
+    ? "Active"
+    : value.status === "SUSPENDED"
+      ? "Suspended"
+      : value.status === "DISABLED"
+        ? "Disabled"
+        : value.status;
+  const profileStatus = value.profileStatus === "COMPLETED"
+    ? "Completed"
+    : value.profileStatus === "INCOMPLETE"
+      ? "Incomplete"
+      : value.profileStatus;
+
   return {
     userId: value.userId,
     email: value.email,
-    status: value.status,
-    profileStatus: value.profileStatus,
+    status,
+    profileStatus,
     emailVerified: value.emailVerified,
     firstName: value.firstName,
     lastName: value.lastName,
@@ -138,8 +165,8 @@ export function parseCurrentUser(value: unknown): CurrentUser | null {
             : "Unspecified",
     dateOfBirth: value.dateOfBirth,
     avatarUrl: value.avatarUrl,
-    roleCodes: [...new Set(value.roles)],
-    permissionCodes: [...new Set(value.permissions)],
+    roleCodes: [...new Set(roleCodes)],
+    permissionCodes: [...new Set(permissionCodes)],
   };
 }
 
