@@ -22,7 +22,6 @@ import {
 
 type VerificationPanelProps = {
   initialEmail?: string;
-  initiallyVerified?: boolean;
   token?: string;
 };
 
@@ -30,12 +29,11 @@ type VerificationState = "pending" | "verifying" | "verified" | "error";
 
 export function VerificationPanel({
   initialEmail = "",
-  initiallyVerified = false,
   token,
 }: VerificationPanelProps) {
   const startedVerification = useRef(false);
   const [state, setState] = useState<VerificationState>(
-    token ? "verifying" : initiallyVerified ? "verified" : "pending",
+    token ? "verifying" : "pending",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [email, setEmail] = useState(initialEmail);
@@ -53,7 +51,7 @@ export function VerificationPanel({
     void verifyEmail(token)
       .then(() => {
         setState("verified");
-        window.history.replaceState(null, "", "/verify-email?verified=1");
+        window.history.replaceState(null, "", "/verify-email");
       })
       .catch((error: unknown) => {
         setState("error");
@@ -126,7 +124,7 @@ export function VerificationPanel({
           khoản Pavex của bạn.
         </p>
         <Link
-          href="/login?verified=1&returnTo=%2Fcomplete-profile"
+          href="/login?returnTo=%2Fcomplete-profile"
           className={buttonVariants({
             size: "lg",
             className: "mt-7 h-12 rounded-xl px-5 font-bold",

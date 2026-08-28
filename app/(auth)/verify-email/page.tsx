@@ -11,7 +11,6 @@ type VerifyEmailPageProps = {
   searchParams: Promise<{
     email?: string | string[];
     token?: string | string[];
-    verified?: string | string[];
   }>;
 };
 
@@ -30,7 +29,6 @@ export default async function VerifyEmailPage({
     <div className="w-full max-w-[30rem]">
       <VerificationPanel
         initialEmail={firstString(params.email, 320)}
-        initiallyVerified={firstString(params.verified, 1) === "1"}
         token={firstString(params.token, 512)}
       />
     </div>

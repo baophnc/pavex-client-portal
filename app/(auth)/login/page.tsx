@@ -1,4 +1,3 @@
-import { CircleCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -13,7 +12,6 @@ export const metadata: Metadata = {
 type LoginPageProps = {
   searchParams: Promise<{
     returnTo?: string | string[];
-    verified?: string | string[];
   }>;
 };
 
@@ -33,10 +31,8 @@ function getSafeReturnTo(value: string | string[] | undefined) {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { returnTo, verified } = await searchParams;
+  const { returnTo } = await searchParams;
   const safeReturnTo = getSafeReturnTo(returnTo);
-  const showVerifiedMessage =
-    (Array.isArray(verified) ? verified[0] : verified) === "1";
 
   return (
     <div className="w-full max-w-[29rem]">
@@ -49,18 +45,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           Sử dụng email hoặc tên đăng nhập đã đăng ký với Pavex.
         </p>
       </div>
-
-      {showVerifiedMessage ? (
-        <div
-          role="status"
-          className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-600/20 bg-emerald-600/[0.06] px-4 py-3 text-sm leading-6 text-emerald-800"
-        >
-          <CircleCheckIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Email đã được xác minh. Đăng nhập để tiếp tục hoàn thiện hồ sơ.
-          </p>
-        </div>
-      ) : null}
 
       <GoogleSignInSection
         clientId={process.env.GOOGLE_CLIENT_ID?.trim() || null}
