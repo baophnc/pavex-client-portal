@@ -44,6 +44,14 @@ export async function POST(request: NextRequest) {
     const result = await loginWithPassword(credentials);
 
     if (!result.ok) {
+      if (result.status === 428) {
+        return authError(
+          "EMAIL_NOT_VERIFIED",
+          "Bạn cần xác minh email trước khi đăng nhập.",
+          428,
+        );
+      }
+
       if (result.status === 401) {
         return authError(
           "INVALID_CREDENTIALS",
