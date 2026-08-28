@@ -35,13 +35,24 @@ function isNullableString(value: unknown): value is string | null {
   return typeof value === "string" || value === null;
 }
 
-function isMerchantStatus(value: unknown): value is MerchantStatus {
-  return (
-    value === "PendingVerification" ||
-    value === "Active" ||
-    value === "Suspended" ||
-    value === "Rejected"
-  );
+function parseMerchantStatus(value: unknown): MerchantStatus | null {
+  if (value === "PendingVerification" || value === "PENDING_VERIFICATION") {
+    return "PendingVerification";
+  }
+
+  if (value === "Active" || value === "ACTIVE") {
+    return "Active";
+  }
+
+  if (value === "Suspended" || value === "SUSPENDED") {
+    return "Suspended";
+  }
+
+  if (value === "Rejected" || value === "REJECTED") {
+    return "Rejected";
+  }
+
+  return null;
 }
 
 function optionalTrimmedString(value: unknown, maxLength: number) {
@@ -96,16 +107,29 @@ export function parseMerchantProfileInput(
 }
 
 export function parseMerchantProfile(value: unknown): MerchantProfile | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const status = parseMerchantStatus(value.status);
+  const statusReason =
+    isNullableString(value.statusReasonDetail) && value.statusReasonDetail
+      ? value.statusReasonDetail
+      : isNullableString(value.statusReason)
+        ? value.statusReason
+        : isNullableString(value.statusReasonCode)
+          ? value.statusReasonCode
+          : undefined;
+
   if (
-    !isRecord(value) ||
     typeof value.id !== "string" ||
     typeof value.businessName !== "string" ||
     typeof value.contactName !== "string" ||
     typeof value.contactPhone !== "string" ||
     !isNullableString(value.contactEmail) ||
     !isNullableString(value.taxCode) ||
-    !isMerchantStatus(value.status) ||
-    !isNullableString(value.statusReason) ||
+    !status ||
+    statusReason === undefined ||
     typeof value.statusChangedAt !== "string" ||
     !isNullableString(value.verifiedAt) ||
     typeof value.createdAt !== "string" ||
@@ -121,8 +145,8 @@ export function parseMerchantProfile(value: unknown): MerchantProfile | null {
     contactPhone: value.contactPhone,
     contactEmail: value.contactEmail,
     taxCode: value.taxCode,
-    status: value.status,
-    statusReason: value.statusReason,
+    status,
+    statusReason,
     statusChangedAt: value.statusChangedAt,
     verifiedAt: value.verifiedAt,
     createdAt: value.createdAt,

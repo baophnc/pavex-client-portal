@@ -3,6 +3,7 @@ import "server-only";
 import { getPrimaryWebRole, getWebRoles } from "@/lib/account/access";
 import type { AccountContext } from "@/lib/account/contracts";
 import { getCurrentUser, type BackendResult } from "@/lib/auth/backend";
+import { getMerchantProfile } from "@/lib/merchants/backend";
 
 export async function getAccountContext(
   accessToken: string,
@@ -35,7 +36,22 @@ export async function getAccountContext(
     };
   }
 
+  const merchantResult = await getMerchantProfile(accessToken);
+
+  if (!merchantResult.ok && merchantResult.status !== 404) {
+    return merchantResult;
+  }
+
+  const merchant = merchantResult.ok
+    ? {
+        id: merchantResult.data.id,
+        businessName: merchantResult.data.businessName,
+        status: merchantResult.data.status,
+      }
+    : null;
   const profileIsCompleted = userResult.data.profileStatus === "Completed";
+  const accountIsReady =
+    userResult.data.emailVerified && profileIsCompleted;
 
   return {
     ok: true,
@@ -43,17 +59,19 @@ export async function getAccountContext(
       user: userResult.data,
       roles,
       primaryRole,
-      merchant: null,
+      merchant,
       capabilities: {
         canApplyForMerchant:
           hasCustomerExperience &&
-          userResult.data.emailVerified &&
-          profileIsCompleted,
+          accountIsReady &&
+          merchant === null,
         canManageMerchantProfile:
           (hasCustomerExperience || hasMerchantExperience) &&
-          userResult.data.emailVerified &&
-          profileIsCompleted,
-        canManageShipments: false,
+          accountIsReady,
+        canManageShipments:
+          hasMerchantExperience &&
+          accountIsReady &&
+          merchant?.status === "Active",
       },
     },
   };
