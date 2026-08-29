@@ -1,25 +1,26 @@
 export type ServiceLevel = "Standard" | "Express";
 export type LaneType = "Local" | "Regional" | "National";
 
-export type PricingQuoteInput = {
-  originProvinceCode: string;
-  originWardCode: string;
-  destinationProvinceCode: string;
-  destinationWardCode: string;
-  weightKg: number;
-  lengthCm: number;
-  widthCm: number;
-  heightCm: number;
-  codAmount: number;
-  declaredValue: number;
-  parcels?: PricingParcelInput[];
-};
-
 export type PricingParcelInput = {
   weightKg: number;
   lengthCm: number;
   widthCm: number;
   heightCm: number;
+};
+
+export type PricingQuoteInput = {
+  originProvinceCode: string;
+  originWardCode: string;
+  destinationProvinceCode: string;
+  destinationWardCode: string;
+  codAmount: number;
+  declaredValue: number;
+  parcels?: PricingParcelInput[];
+  /** Legacy single-parcel fields kept for older shipment callers. */
+  weightKg?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
 };
 
 export type PricingOption = {
@@ -133,6 +134,26 @@ export function parsePricingQuote(value: unknown): PricingQuote | null {
   };
 }
 
+function parseParcel(value: unknown): PricingParcelInput | null {
+  if (!isRecord(value)) return null;
+
+  const metrics = [
+    value.weightKg,
+    value.lengthCm,
+    value.widthCm,
+    value.heightCm,
+  ];
+
+  if (!metrics.every(isFiniteNumber)) return null;
+
+  return {
+    weightKg: value.weightKg as number,
+    lengthCm: value.lengthCm as number,
+    widthCm: value.widthCm as number,
+    heightCm: value.heightCm as number,
+  };
+}
+
 export function parsePricingQuoteInput(value: unknown): PricingQuoteInput | null {
   if (!isRecord(value)) {
     return null;
@@ -144,21 +165,16 @@ export function parsePricingQuoteInput(value: unknown): PricingQuoteInput | null
     value.destinationProvinceCode,
     value.destinationWardCode,
   ];
-  const numberFields = [
-    value.weightKg,
-    value.lengthCm,
-    value.widthCm,
-    value.heightCm,
-    value.codAmount,
-    value.declaredValue,
-  ];
 
   if (
     !locationFields.every(
       (field) =>
-        typeof field === "string" && field.trim().length > 0 && field.length <= 20,
+        typeof field === "string" &&
+        field.trim().length > 0 &&
+        field.trim().length <= 20,
     ) ||
-    !numberFields.every(isFiniteNumber)
+    !isFiniteNumber(value.codAmount) ||
+    !isFiniteNumber(value.declaredValue)
   ) {
     return null;
   }
@@ -166,26 +182,40 @@ export function parsePricingQuoteInput(value: unknown): PricingQuoteInput | null
   let parcels: PricingParcelInput[] | undefined;
 
   if (value.parcels !== undefined) {
-    if (!Array.isArray(value.parcels) || value.parcels.length < 1 || value.parcels.length > 20) {
+    if (
+      !Array.isArray(value.parcels) ||
+      value.parcels.length < 1 ||
+      value.parcels.length > 20
+    ) {
       return null;
     }
 
-    const parsedParcels = value.parcels.map((parcel) => {
-      if (!isRecord(parcel)) return null;
-      const metrics = [parcel.weightKg, parcel.lengthCm, parcel.widthCm, parcel.heightCm];
-      if (!metrics.every(isFiniteNumber)) return null;
-      return {
-        weightKg: parcel.weightKg as number,
-        lengthCm: parcel.lengthCm as number,
-        widthCm: parcel.widthCm as number,
-        heightCm: parcel.heightCm as number,
-      };
-    });
-
-    if (!parsedParcels.every((parcel): parcel is PricingParcelInput => parcel !== null)) {
+    const parsedParcels = value.parcels.map(parseParcel);
+    if (
+      !parsedParcels.every(
+        (parcel): parcel is PricingParcelInput => parcel !== null,
+      )
+    ) {
       return null;
     }
     parcels = parsedParcels;
+  }
+
+  const legacyValues = [
+    value.weightKg,
+    value.lengthCm,
+    value.widthCm,
+    value.heightCm,
+  ];
+  const hasAnyLegacyValue = legacyValues.some((field) => field !== undefined);
+  const hasAllLegacyValues = legacyValues.every(isFiniteNumber);
+
+  if (!parcels && !hasAllLegacyValues) {
+    return null;
+  }
+
+  if (hasAnyLegacyValue && !hasAllLegacyValues) {
+    return null;
   }
 
   return {
@@ -193,12 +223,16 @@ export function parsePricingQuoteInput(value: unknown): PricingQuoteInput | null
     originWardCode: (value.originWardCode as string).trim(),
     destinationProvinceCode: (value.destinationProvinceCode as string).trim(),
     destinationWardCode: (value.destinationWardCode as string).trim(),
-    weightKg: value.weightKg as number,
-    lengthCm: value.lengthCm as number,
-    widthCm: value.widthCm as number,
-    heightCm: value.heightCm as number,
     codAmount: value.codAmount as number,
     declaredValue: value.declaredValue as number,
     ...(parcels ? { parcels } : {}),
+    ...(hasAllLegacyValues
+      ? {
+          weightKg: value.weightKg as number,
+          lengthCm: value.lengthCm as number,
+          widthCm: value.widthCm as number,
+          heightCm: value.heightCm as number,
+        }
+      : {}),
   };
 }
