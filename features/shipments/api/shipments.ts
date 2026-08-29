@@ -2,11 +2,12 @@ import {
   type CreateShipmentInput,
   type PublicTracking,
   type Shipment,
+  type ShipmentCreated,
   type ShipmentPage,
   type ShipmentStatus,
-  type UpdateShipmentInput,
   parsePublicTracking,
   parseShipment,
+  parseShipmentCreated,
   parseShipmentPage,
 } from "@/lib/shipments/contracts";
 import { type ShipmentLabels, parseShipmentLabels } from "@/lib/shipments/label-contracts";
@@ -87,9 +88,9 @@ export async function listShipments(options: {
   return page;
 }
 
-export async function getShipmentDetail(shipmentId: string): Promise<Shipment> {
+export async function getShipmentDetail(trackingCode: string): Promise<Shipment> {
   const payload = record(
-    await request(`/api/shipments/${encodeURIComponent(shipmentId)}`),
+    await request(`/api/shipments/${encodeURIComponent(trackingCode)}`),
   );
   const shipment = parseShipment(payload?.shipment);
   if (!shipment) throw invalidResponse();
@@ -99,41 +100,37 @@ export async function getShipmentDetail(shipmentId: string): Promise<Shipment> {
 export async function submitShipment(
   input: CreateShipmentInput,
   idempotencyKey: string,
-): Promise<Shipment> {
+): Promise<ShipmentCreated> {
   const payload = record(await request("/api/shipments", {
     method: "POST",
     headers: { "idempotency-key": idempotencyKey },
     body: JSON.stringify(input),
   }));
-  const shipment = parseShipment(payload?.shipment);
-  if (!shipment) throw invalidResponse();
-  return shipment;
-}
-
-export async function updateShipmentMetadata(
-  shipmentId: string,
-  input: UpdateShipmentInput,
-): Promise<Shipment> {
-  const payload = record(await request(
-    `/api/shipments/${encodeURIComponent(shipmentId)}`,
-    { method: "PATCH", body: JSON.stringify(input) },
-  ));
-  const shipment = parseShipment(payload?.shipment);
+  const shipment = parseShipmentCreated(payload?.shipment);
   if (!shipment) throw invalidResponse();
   return shipment;
 }
 
 export async function requestShipmentCancellation(
-  shipmentId: string,
+  trackingCode: string,
   reason: string,
 ): Promise<Shipment> {
   const payload = record(await request(
-    `/api/shipments/${encodeURIComponent(shipmentId)}/cancel`,
+    `/api/shipments/${encodeURIComponent(trackingCode)}/cancel`,
     { method: "POST", body: JSON.stringify({ reason }) },
   ));
   const shipment = parseShipment(payload?.shipment);
   if (!shipment) throw invalidResponse();
   return shipment;
+}
+
+export async function getShipmentLabelSet(trackingCode: string): Promise<ShipmentLabels> {
+  const payload = record(
+    await request(`/api/shipments/${encodeURIComponent(trackingCode)}/labels`),
+  );
+  const labels = parseShipmentLabels(payload?.labels);
+  if (!labels) throw invalidResponse();
+  return labels;
 }
 
 function invalidResponse() {
@@ -142,14 +139,4 @@ function invalidResponse() {
     "INVALID_RESPONSE",
     502,
   );
-}
-
-
-export async function getShipmentLabelSet(shipmentId: string): Promise<ShipmentLabels> {
-  const payload = record(
-    await request(`/api/shipments/${encodeURIComponent(shipmentId)}/labels`),
-  );
-  const labels = parseShipmentLabels(payload?.labels);
-  if (!labels) throw invalidResponse();
-  return labels;
 }

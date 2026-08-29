@@ -56,7 +56,7 @@ function TrackingResult({ tracking }: { tracking: PublicTracking }) {
       </div>
 
       <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-4">
-        <InfoCard icon={RouteIcon} label="Dịch vụ" value={tracking.serviceLevel} />
+        <InfoCard icon={RouteIcon} label="Dịch vụ" value={tracking.serviceLevel === "EXPRESS" ? "Nhanh" : "Tiêu chuẩn"} />
         <InfoCard
           icon={PackageSearchIcon}
           label="Số kiện"
@@ -78,9 +78,9 @@ function TrackingResult({ tracking }: { tracking: PublicTracking }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-xl font-black">Hành trình vận đơn</h2>
           <p className="text-xs text-muted-foreground">
-            {tracking.origin.provinceCode}/{tracking.origin.wardCode}
+            {tracking.origin.provinceName} / {tracking.origin.wardName}
             <span className="mx-2">→</span>
-            {tracking.destination.provinceCode}/{tracking.destination.wardCode}
+            {tracking.destination.provinceName} / {tracking.destination.wardName}
           </p>
         </div>
 

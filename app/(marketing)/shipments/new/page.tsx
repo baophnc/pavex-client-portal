@@ -19,7 +19,7 @@ export default function CreateShipmentPage() {
           <p className="text-xs font-black tracking-[0.16em] text-primary uppercase">Khởi tạo vận đơn Merchant</p>
           <h1 className="mt-3 font-heading text-3xl font-black tracking-tight sm:text-5xl">Một vận đơn, nhiều kiện hàng.</h1>
           <p className="mt-4 text-base leading-7 text-muted-foreground">
-            Khai báo chính xác từng kiện để Pavex tính cước, chọn hub gửi/nhận và cấp mã PAVEX tự động.
+            Khai báo người gửi, người nhận và từng kiện để nhận báo giá thật, sau đó chọn dịch vụ phù hợp trước bước xác nhận vận đơn.
           </p>
           <Link href="/shipments" className={buttonVariants({ variant: "link", className: "mt-2 px-0" })}>
             Xem danh sách vận đơn

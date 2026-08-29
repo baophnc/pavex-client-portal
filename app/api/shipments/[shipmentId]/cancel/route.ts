@@ -6,7 +6,7 @@ import {
 } from "@/lib/auth/authenticated-backend";
 import { authError, authJson } from "@/lib/auth/responses";
 import { cancelShipment } from "@/lib/shipments/backend";
-import { isShipmentId } from "@/lib/shipments/contracts";
+import { isShipmentTrackingCode } from "@/lib/shipments/contracts";
 
 export const runtime = "nodejs";
 
@@ -15,7 +15,8 @@ export async function POST(
   context: { params: Promise<{ shipmentId: string }> },
 ) {
   const { shipmentId } = await context.params;
-  if (!isShipmentId(shipmentId)) return notFound();
+  const trackingCode = shipmentId.trim().toUpperCase();
+  if (!isShipmentTrackingCode(trackingCode)) return notFound();
 
   let body: unknown;
   try {
@@ -32,7 +33,7 @@ export async function POST(
   const result = await authenticatedBackendRequest(
     request,
     "cancel-shipment",
-    (accessToken) => cancelShipment(accessToken, shipmentId, reason),
+    (accessToken) => cancelShipment(accessToken, trackingCode, reason),
     (failure) => {
       if (failure.status === 404) return notFound();
       if (failure.status === 403) {

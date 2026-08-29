@@ -21,27 +21,27 @@ import type { ShipmentStatus, ShipmentSummary } from "@/lib/shipments/contracts"
 import {
   formatCurrency,
   formatDateTime,
-  shipmentLifecycleStatusLabels,
+  shipmentServiceLevelLabels,
   shipmentStatusLabels,
 } from "@/lib/shipments/presentation";
 import { cn } from "@/lib/utils";
 
 const filters: Array<{ value: ShipmentStatus | ""; label: string }> = [
   { value: "", label: "Tất cả" },
-  { value: "AwaitingPickup", label: "Chờ lấy" },
-  { value: "InTransit", label: "Đang vận chuyển" },
-  { value: "OutForDelivery", label: "Đang giao" },
-  { value: "Delivered", label: "Đã giao" },
-  { value: "Cancelled", label: "Đã hủy" },
+  { value: "AWAITING_PICKUP", label: "Chờ lấy" },
+  { value: "IN_TRANSIT", label: "Đang vận chuyển" },
+  { value: "OUT_FOR_DELIVERY", label: "Đang giao" },
+  { value: "DELIVERED", label: "Đã giao" },
+  { value: "CANCELLED", label: "Đã hủy" },
 ];
 
 function StatusBadge({ status }: { status: ShipmentStatus }) {
   return (
     <span className={cn(
       "inline-flex rounded-full px-2.5 py-1 text-xs font-bold",
-      status === "Delivered" && "bg-emerald-100 text-emerald-700",
-      status === "Cancelled" && "bg-destructive/10 text-destructive",
-      status !== "Delivered" && status !== "Cancelled" && "bg-primary/10 text-primary",
+      status === "DELIVERED" && "bg-emerald-100 text-emerald-700",
+      status === "CANCELLED" && "bg-destructive/10 text-destructive",
+      status !== "DELIVERED" && status !== "CANCELLED" && "bg-primary/10 text-primary",
     )}>
       {shipmentStatusLabels[status]}
     </span>
@@ -53,24 +53,28 @@ function ShipmentCard({ shipment }: { shipment: ShipmentSummary }) {
     <article className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/25 hover:shadow-lg hover:shadow-primary/[0.04]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={`/shipments/${shipment.id}`} className="font-mono text-base font-black text-primary hover:underline">
+          <Link href={`/shipments/${shipment.trackingCode}`} className="font-mono text-base font-black text-primary hover:underline">
             {shipment.trackingCode}
           </Link>
-          <p className="mt-1 text-xs text-muted-foreground">Tạo lúc {formatDateTime(shipment.createdAt)} · {shipmentLifecycleStatusLabels[shipment.lifecycleStatus]}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Tạo lúc {formatDateTime(shipment.createdAt)} · {shipment.destinationProvinceName}, {shipment.destinationWardName}
+          </p>
         </div>
         <StatusBadge status={shipment.status} />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-4 border-y py-4 sm:grid-cols-4">
-        <Metric label="Dịch vụ" value={shipment.serviceLevel} />
+        <Metric label="Dịch vụ" value={shipmentServiceLevelLabels[shipment.serviceLevel]} />
         <Metric label="Số kiện" value={`${shipment.parcelCount}`} />
         <Metric label="Cước" value={formatCurrency(shipment.shippingFee)} />
         <Metric label="COD" value={formatCurrency(shipment.codAmount)} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>{shipment.originHubCode} → {shipment.destinationHubCode}</span>
-        <Link href={`/shipments/${shipment.id}`} className="inline-flex items-center gap-1 font-bold text-primary">
+        <span title={`${shipment.originHubName} → ${shipment.destinationHubName}`}>
+          {shipment.originHubCode} → {shipment.destinationHubCode}
+        </span>
+        <Link href={`/shipments/${shipment.trackingCode}`} className="inline-flex items-center gap-1 font-bold text-primary">
           Xem chi tiết <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
@@ -96,12 +100,10 @@ export function ShipmentList() {
   const [error, setError] = useState<ShipmentRequestError | null>(null);
 
   const load = useCallback(async (cursor?: string) => {
-    if (cursor) {
-      setIsLoadingMore(true);
-    } else {
-      setIsLoading(true);
-    }
+    if (cursor) setIsLoadingMore(true);
+    else setIsLoading(true);
     setError(null);
+
     try {
       const page = await listShipments({ status: status || undefined, cursor });
       setItems((current) => cursor ? [...current, ...page.items] : page.items);
@@ -144,7 +146,10 @@ export function ShipmentList() {
   }, [status]);
 
   function changeStatus(nextStatus: ShipmentStatus | "") {
+    if (nextStatus === status) return;
+
     setIsLoading(true);
+    setError(null);
     setItems([]);
     setNextCursor(null);
     setStatus(nextStatus);
@@ -195,7 +200,7 @@ export function ShipmentList() {
       ) : items.length ? (
         <>
           <div className="mt-8 grid gap-4 lg:grid-cols-2">
-            {items.map((shipment) => <ShipmentCard key={shipment.id} shipment={shipment} />)}
+            {items.map((shipment) => <ShipmentCard key={shipment.trackingCode} shipment={shipment} />)}
           </div>
           {nextCursor ? (
             <div className="mt-8 text-center">

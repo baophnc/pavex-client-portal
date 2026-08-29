@@ -7,14 +7,14 @@ import {
   type CreateShipmentInput,
   type PublicTracking,
   type Shipment,
+  type ShipmentCreated,
   type ShipmentPage,
   type ShipmentStatus,
-  type UpdateShipmentInput,
   parsePublicTracking,
   parseShipment,
+  parseShipmentCreated,
   parseShipmentPage,
 } from "./contracts";
-import { type ShipmentLabels, parseShipmentLabels } from "./label-contracts";
 
 async function readJson(response: Response) {
   try {
@@ -66,7 +66,7 @@ export async function getShipments(
   if (options.cursor) search.set("cursor", options.cursor);
   search.set("limit", String(options.limit ?? 20));
 
-  const response = await apiFetch(`/api/v2/shipments?${search}`, {
+  const response = await apiFetch(`/api/v1/shipments?${search}`, {
     headers: bearer(accessToken),
   });
 
@@ -82,10 +82,10 @@ export async function getShipments(
 
 export async function getShipment(
   accessToken: string,
-  shipmentId: string,
+  trackingCode: string,
 ): Promise<BackendResult<Shipment>> {
   const response = await apiFetch(
-    `/api/v2/shipments/${encodeURIComponent(shipmentId)}`,
+    `/api/v1/shipments/${encodeURIComponent(trackingCode)}`,
     { headers: bearer(accessToken) },
   );
 
@@ -103,8 +103,8 @@ export async function createShipment(
   accessToken: string,
   idempotencyKey: string,
   input: CreateShipmentInput,
-): Promise<BackendResult<Shipment>> {
-  const response = await apiFetch("/api/v2/shipments", {
+): Promise<BackendResult<ShipmentCreated>> {
+  const response = await apiFetch("/api/v1/shipments", {
     method: "POST",
     headers: {
       ...bearer(accessToken),
@@ -114,7 +114,7 @@ export async function createShipment(
   });
 
   if (!response.ok) return failureFrom(response);
-  const shipment = parseShipment(await readJson(response));
+  const shipment = parseShipmentCreated(await readJson(response));
 
   if (!shipment) {
     throw new ApiClientError("invalid-response", "Invalid created shipment response.");
@@ -123,37 +123,13 @@ export async function createShipment(
   return { ok: true, data: shipment };
 }
 
-export async function updateShipment(
-  accessToken: string,
-  shipmentId: string,
-  input: UpdateShipmentInput,
-): Promise<BackendResult<Shipment>> {
-  const response = await apiFetch(
-    `/api/v2/shipments/${encodeURIComponent(shipmentId)}`,
-    {
-      method: "PATCH",
-      headers: bearer(accessToken),
-      body: JSON.stringify(input),
-    },
-  );
-
-  if (!response.ok) return failureFrom(response);
-  const shipment = parseShipment(await readJson(response));
-
-  if (!shipment) {
-    throw new ApiClientError("invalid-response", "Invalid updated shipment response.");
-  }
-
-  return { ok: true, data: shipment };
-}
-
 export async function cancelShipment(
   accessToken: string,
-  shipmentId: string,
+  trackingCode: string,
   reason: string,
 ): Promise<BackendResult<Shipment>> {
   const response = await apiFetch(
-    `/api/v1/shipments/${encodeURIComponent(shipmentId)}/cancel`,
+    `/api/v1/shipments/${encodeURIComponent(trackingCode)}/cancel`,
     {
       method: "POST",
       headers: bearer(accessToken),
@@ -162,27 +138,11 @@ export async function cancelShipment(
   );
 
   if (!response.ok) return failureFrom(response);
+  const shipment = parseShipment(await readJson(response));
 
-  // Cancellation remains a v1 command. Reload through v2 so the customer UI
-  // always receives one consistent shipment contract after the command.
-  return getShipment(accessToken, shipmentId);
-}
-
-
-export async function getShipmentLabels(
-  accessToken: string,
-  shipmentId: string,
-): Promise<BackendResult<ShipmentLabels>> {
-  const response = await apiFetch(
-    `/api/v2/shipments/${encodeURIComponent(shipmentId)}/labels`,
-    { headers: bearer(accessToken) },
-  );
-
-  if (!response.ok) return failureFrom(response);
-  const labels = parseShipmentLabels(await readJson(response));
-  if (!labels) {
-    throw new ApiClientError("invalid-response", "Invalid shipment labels response.");
+  if (!shipment) {
+    throw new ApiClientError("invalid-response", "Invalid cancelled shipment response.");
   }
 
-  return { ok: true, data: labels };
+  return { ok: true, data: shipment };
 }

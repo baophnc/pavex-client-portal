@@ -1,76 +1,69 @@
 import type {
   GoodsCategory,
-  ParcelStage,
   ParcelStatus,
   ShipmentLifecycleStatus,
-  ShipmentRouteLegStatus,
+  ShipmentRoutingStatus,
+  ShipmentServiceLevel,
   ShipmentStatus,
 } from "./contracts";
 
 export const shipmentStatusLabels: Record<ShipmentStatus, string> = {
-  AwaitingPickup: "Chờ lấy hàng",
-  PickedUp: "Đã lấy hàng",
-  AtOriginHub: "Tại hub gửi",
-  InTransit: "Đang trung chuyển",
-  AtDestinationHub: "Tại hub nhận",
-  OutForDelivery: "Đang giao",
-  DeliveryFailed: "Giao chưa thành công",
-  PartiallyDelivered: "Đã giao một phần",
-  Delivered: "Đã giao",
-  Returning: "Đang hoàn",
-  Returned: "Đã hoàn",
-  Cancelled: "Đã hủy",
+  AWAITING_PICKUP: "Chờ lấy hàng",
+  PICKED_UP: "Đã lấy hàng",
+  AT_ORIGIN_HUB: "Tại hub gửi",
+  IN_TRANSIT: "Đang trung chuyển",
+  AT_DESTINATION_HUB: "Tại hub nhận",
+  OUT_FOR_DELIVERY: "Đang giao",
+  DELIVERY_FAILED: "Giao chưa thành công",
+  PARTIALLY_DELIVERED: "Đã giao một phần",
+  DELIVERED: "Đã giao",
+  RETURNING: "Đang hoàn",
+  RETURNED: "Đã hoàn",
+  CANCELLED: "Đã hủy",
 };
 
 export const shipmentLifecycleStatusLabels: Record<ShipmentLifecycleStatus, string> = {
-  Draft: "Nháp",
-  Active: "Đang hoạt động",
-  Completed: "Hoàn tất",
-  Cancelled: "Đã hủy",
+  ACTIVE: "Đang hoạt động",
+  COMPLETED: "Hoàn tất",
+  CANCELLED: "Đã hủy",
 };
 
 export const parcelStatusLabels: Record<ParcelStatus, string> = {
-  AwaitingPickup: "Chờ lấy hàng",
-  PickedUp: "Đã lấy hàng",
-  AtOriginHub: "Tại hub gửi",
-  InTransit: "Đang trung chuyển",
-  AtDestinationHub: "Tại hub nhận",
-  OutForDelivery: "Đang giao",
-  DeliveryFailed: "Giao chưa thành công",
-  Delivered: "Đã giao",
-  Returning: "Đang hoàn",
-  Returned: "Đã hoàn",
-  Cancelled: "Đã hủy",
+  AWAITING_PICKUP: "Chờ lấy hàng",
+  PICKED_UP: "Đã lấy hàng",
+  AT_ORIGIN_HUB: "Tại hub gửi",
+  IN_TRANSIT: "Đang trung chuyển",
+  AT_DESTINATION_HUB: "Tại hub nhận",
+  OUT_FOR_DELIVERY: "Đang giao",
+  DELIVERY_FAILED: "Giao chưa thành công",
+  DELIVERED: "Đã giao",
+  RETURNING: "Đang hoàn",
+  RETURNED: "Đã hoàn",
+  CANCELLED: "Đã hủy",
 };
 
-export const parcelStageLabels: Record<ParcelStage, string> = {
-  AwaitingPickup: "Chờ lấy hàng",
-  PickedUp: "Đã lấy hàng",
-  AtHub: "Tại hub",
-  InTransit: "Đang trung chuyển",
-  OutForDelivery: "Đang giao",
-  DeliveryException: "Có ngoại lệ giao hàng",
-  Delivered: "Đã giao",
-  Returning: "Đang hoàn",
-  Returned: "Đã hoàn",
-  Cancelled: "Đã hủy",
+export const shipmentRoutingStatusLabels: Record<ShipmentRoutingStatus, string> = {
+  UNPLANNED: "Chưa phân tuyến",
+  RESERVED: "Đã giữ tải",
+  IN_TRANSIT: "Đang vận chuyển",
+  CONSUMED: "Đã sử dụng",
+  RELEASED: "Đã giải phóng",
 };
 
-export const shipmentRouteLegStatusLabels: Record<ShipmentRouteLegStatus, string> = {
-  Reserved: "Đã giữ chỗ",
-  Consumed: "Đã đi qua",
-  Released: "Đã giải phóng",
+export const shipmentServiceLevelLabels: Record<ShipmentServiceLevel, string> = {
+  STANDARD: "Tiêu chuẩn",
+  EXPRESS: "Nhanh",
 };
 
 export const goodsCategoryLabels: Record<GoodsCategory, string> = {
-  Documents: "Tài liệu",
-  Apparel: "Thời trang",
-  Electronics: "Điện tử",
-  DryFood: "Thực phẩm khô",
-  Cosmetics: "Mỹ phẩm",
-  Household: "Gia dụng",
-  FragileGoods: "Hàng dễ vỡ",
-  Other: "Khác",
+  DOCUMENTS: "Tài liệu",
+  APPAREL: "Thời trang",
+  ELECTRONICS: "Điện tử",
+  DRY_FOOD: "Thực phẩm khô",
+  COSMETICS: "Mỹ phẩm",
+  HOUSEHOLD: "Gia dụng",
+  FRAGILE_GOODS: "Hàng dễ vỡ",
+  OTHER: "Khác",
 };
 
 export function formatCurrency(value: number) {

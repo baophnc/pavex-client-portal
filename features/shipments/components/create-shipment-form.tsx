@@ -104,12 +104,12 @@ function addressDraftFromSaved(address: UserAddress): AddressDraft {
   };
 }
 
-function newParcel(key = crypto.randomUUID()): ParcelDraft {
+function newParcel(key: string = crypto.randomUUID()): ParcelDraft {
   return {
     key,
     description: "",
     quantity: "1",
-    category: "Other",
+    category: "OTHER",
     isFragile: false,
     weightKg: "1",
     lengthCm: "20",
@@ -495,7 +495,6 @@ function ParcelCard({
               id={`parcel-${parcel.key}-${field}`}
               type="number"
               min="0.01"
-              max={field === "weightKg" ? "30" : "200"}
               step="0.01"
               value={parcel[field]}
               className="h-11"
@@ -520,19 +519,26 @@ function ParcelCard({
 
 function QuoteOptionCard({
   option,
-  isCreating,
-  onCreate,
+  selected,
+  disabled,
+  onSelect,
 }: {
   option: PricingOption;
-  isCreating: boolean;
-  onCreate: () => void;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
 }) {
   const express = option.serviceLevel === "Express";
   const Icon = express ? ZapIcon : TruckIcon;
+  const serviceLabel = express ? "Nhanh" : "Tiêu chuẩn";
+  const otherFees = option.areaSurcharge + option.codFee + option.insuranceFee;
+
   return (
     <article className={cn(
-      "rounded-2xl border bg-background p-5",
-      express && "border-primary/30 shadow-lg shadow-primary/[0.05]",
+      "rounded-2xl border bg-background p-5 transition-all",
+      express && !selected && "border-primary/30 shadow-lg shadow-primary/[0.05]",
+      selected && "border-primary ring-2 ring-primary/20",
+      disabled && "opacity-60",
     )}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -540,10 +546,17 @@ function QuoteOptionCard({
             <Icon className="size-5" />
           </span>
           <div>
-            <h3 className="font-black">Pavex {option.serviceLevel}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-black">Pavex {serviceLabel}</h3>
+              {selected ? (
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-[11px] font-black text-primary">
+                  Đã chọn
+                </span>
+              ) : null}
+            </div>
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <Clock3Icon className="size-3.5" />
-              {option.estimatedMinDays}–{option.estimatedMaxDays} ngày
+              Dự kiến {option.estimatedMinDays}–{option.estimatedMaxDays} ngày
             </p>
           </div>
         </div>
@@ -551,12 +564,48 @@ function QuoteOptionCard({
           {formatCurrency(option.total)}
         </p>
       </div>
-      <Button type="button" size="lg" className="mt-5 h-11 w-full" disabled={isCreating} onClick={onCreate}>
-        {isCreating ? <LoaderCircleIcon className="animate-spin" /> : <CheckCircle2Icon />}
-        Chọn và tạo vận đơn
+
+      <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-4 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-muted-foreground">Cước cơ bản</dt>
+          <dd className="font-bold">{formatCurrency(option.baseFee)}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-muted-foreground">Phần cân thêm</dt>
+          <dd className="font-bold">{formatCurrency(option.additionalWeightFee)}</dd>
+        </div>
+        <div className="col-span-2 flex items-center justify-between gap-3">
+          <dt className="text-muted-foreground">Phụ phí khu vực, COD & bảo hiểm</dt>
+          <dd className="font-bold">{formatCurrency(otherFees)}</dd>
+        </div>
+      </dl>
+
+      <Button
+        type="button"
+        size="lg"
+        variant={selected ? "default" : "outline"}
+        className="mt-5 h-11 w-full"
+        disabled={disabled}
+        aria-pressed={selected}
+        onClick={onSelect}
+      >
+        <CheckCircle2Icon />
+        {selected ? "Đã chọn dịch vụ này" : `Chọn ${serviceLabel.toLowerCase()}`}
       </Button>
     </article>
   );
+}
+
+function formatQuoteCountdown(expiresAt: string, now: number) {
+  const expiresAtMs = Date.parse(expiresAt);
+  if (!Number.isFinite(expiresAtMs)) return "Không xác định";
+
+  const remainingSeconds = Math.max(0, Math.ceil((expiresAtMs - now) / 1000));
+  if (remainingSeconds <= 0) return "Đã hết hạn";
+
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function validAddress(address: AddressDraft) {
@@ -564,9 +613,9 @@ function validAddress(address: AddressDraft) {
     address.addressLine.trim() && address.provinceCode && address.wardCode;
 }
 
-function parsePositive(value: string, maximum: number) {
+function parsePositive(value: string) {
   const number = Number(value);
-  return Number.isFinite(number) && number > 0 && number <= maximum ? number : null;
+  return Number.isFinite(number) && number > 0 ? number : null;
 }
 
 export function CreateShipmentForm() {
@@ -581,11 +630,13 @@ export function CreateShipmentForm() {
   const [parcels, setParcels] = useState<ParcelDraft[]>([newParcel("initial-parcel")]);
   const [codAmount, setCodAmount] = useState("0");
   const [declaredValue, setDeclaredValue] = useState("0");
-  const [shippingFeePayer, setShippingFeePayer] = useState<ShippingFeePayer>("Sender");
+  const [shippingFeePayer, setShippingFeePayer] = useState<ShippingFeePayer>("SENDER");
   const [merchantReference, setMerchantReference] = useState("");
   const [note, setNote] = useState("");
   const [quote, setQuote] = useState<PricingQuote | null>(null);
   const [quotedFingerprint, setQuotedFingerprint] = useState<string | null>(null);
+  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [isQuoting, setIsQuoting] = useState(false);
   const [creatingQuoteId, setCreatingQuoteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -656,16 +707,26 @@ export function CreateShipmentForm() {
       .catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    if (!quote) return;
+
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [quote]);
+
   function pricingSnapshot() {
     return JSON.stringify({
-      originProvinceCode: sender.provinceCode,
-      originWardCode: sender.wardCode,
-      destinationProvinceCode: recipient.provinceCode,
-      destinationWardCode: recipient.wardCode,
-      codAmount,
-      declaredValue,
+      originProvinceCode: sender.provinceCode.trim(),
+      originWardCode: sender.wardCode.trim(),
+      destinationProvinceCode: recipient.provinceCode.trim(),
+      destinationWardCode: recipient.wardCode.trim(),
+      codAmount: Number(codAmount),
+      declaredValue: Number(declaredValue),
       parcels: parcels.map(({ weightKg, lengthCm, widthCm, heightCm }) => ({
-        weightKg, lengthCm, widthCm, heightCm,
+        weightKg: Number(weightKg),
+        lengthCm: Number(lengthCm),
+        widthCm: Number(widthCm),
+        heightCm: Number(heightCm),
       })),
     });
   }
@@ -680,16 +741,16 @@ export function CreateShipmentForm() {
         return "Vui lòng nhập mô tả và số lượng hợp lệ cho từng kiện.";
       }
       if (
-        !parsePositive(parcel.weightKg, 30) ||
-        !parsePositive(parcel.lengthCm, 200) ||
-        !parsePositive(parcel.widthCm, 200) ||
-        !parsePositive(parcel.heightCm, 200)
-      ) return "Mỗi kiện tối đa 30 kg và mỗi chiều tối đa 200 cm.";
+        !parsePositive(parcel.weightKg) ||
+        !parsePositive(parcel.lengthCm) ||
+        !parsePositive(parcel.widthCm) ||
+        !parsePositive(parcel.heightCm)
+      ) return "Cân nặng và kích thước của từng kiện phải lớn hơn 0.";
     }
     const cod = Number(codAmount);
     const declared = Number(declaredValue);
-    if (!Number.isFinite(cod) || cod < 0 || cod > 20_000_000 || !Number.isFinite(declared) || declared < 0 || declared > 20_000_000) {
-      return "COD và giá trị khai báo phải từ 0 đến 20 triệu đồng.";
+    if (!Number.isFinite(cod) || cod < 0 || !Number.isFinite(declared) || declared < 0) {
+      return "COD và giá trị khai báo phải là số không âm.";
     }
     return null;
   }
@@ -713,22 +774,23 @@ export function CreateShipmentForm() {
         widthCm: Number(parcel.widthCm),
         heightCm: Number(parcel.heightCm),
       }));
-      const first = metrics[0]!;
       const result = await requestPricingQuote({
         originProvinceCode: sender.provinceCode,
         originWardCode: sender.wardCode,
         destinationProvinceCode: recipient.provinceCode,
         destinationWardCode: recipient.wardCode,
-        ...first,
         parcels: metrics,
         codAmount: Number(codAmount),
         declaredValue: Number(declaredValue),
       });
       setQuote(result);
       setQuotedFingerprint(pricingSnapshot());
+      setSelectedQuoteId(null);
+      keys.current.clear();
     } catch (reason) {
       setQuote(null);
       setQuotedFingerprint(null);
+      setSelectedQuoteId(null);
       setError(reason instanceof PricingRequestError ? reason.message : "Không thể tính cước.");
       setErrorCode(reason instanceof PricingRequestError ? reason.code : "QUOTE_FAILED");
     } finally {
@@ -736,29 +798,40 @@ export function CreateShipmentForm() {
     }
   }
 
-  async function handleCreate(option: PricingOption) {
+  const currentFingerprint = pricingSnapshot();
+  const quoteMatchesForm = quote !== null && quotedFingerprint === currentFingerprint;
+  const quoteExpiresAtMs = quote ? Date.parse(quote.expiresAt) : Number.NaN;
+  const quoteExpired = quote !== null && (
+    !Number.isFinite(quoteExpiresAtMs) || quoteExpiresAtMs <= now
+  );
+  const quoteUsable = quote !== null && quoteMatchesForm && !quoteExpired;
+  const selectedOption = quoteUsable && selectedQuoteId
+    ? quote.options.find((option) => option.quoteId === selectedQuoteId) ?? null
+    : null;
+
+  async function handleCreate() {
     const message = validate();
     if (message) {
       setError(message);
       return;
     }
-    if (quotedFingerprint !== pricingSnapshot()) {
-      setError("Thông tin tuyến đường hoặc kiện hàng đã thay đổi. Vui lòng tính cước lại.");
+    if (!quoteUsable || !selectedOption) {
+      setError("Báo giá không còn phù hợp với thông tin hiện tại. Vui lòng tính cước lại và chọn dịch vụ.");
+      setErrorCode("QUOTE_REFRESH_REQUIRED");
       return;
     }
-
-    setCreatingQuoteId(option.quoteId);
+    setCreatingQuoteId(selectedOption.quoteId);
     setError(null);
     setErrorCode(null);
-    let key = keys.current.get(option.quoteId);
+    let key = keys.current.get(selectedOption.quoteId);
     if (!key) {
       key = crypto.randomUUID();
-      keys.current.set(option.quoteId, key);
+      keys.current.set(selectedOption.quoteId, key);
     }
 
     try {
       const shipment = await submitShipment({
-        quoteId: option.quoteId,
+        quoteId: selectedOption.quoteId,
         merchantReference: merchantReference.trim() || null,
         sender: { ...sender, contactName: sender.contactName.trim(), contactPhone: sender.contactPhone.trim(), addressLine: sender.addressLine.trim() },
         recipient: { ...recipient, contactName: recipient.contactName.trim(), contactPhone: recipient.contactPhone.trim(), addressLine: recipient.addressLine.trim() },
@@ -771,7 +844,7 @@ export function CreateShipmentForm() {
         })),
         note: note.trim() || null,
       }, key);
-      router.push(`/shipments/${shipment.id}`);
+      router.push(`/shipments/${shipment.trackingCode}`);
       router.refresh();
     } catch (reason) {
       if (reason instanceof ShipmentRequestError) {
@@ -780,6 +853,7 @@ export function CreateShipmentForm() {
         if (reason.code === "QUOTE_EXPIRED") {
           setQuote(null);
           setQuotedFingerprint(null);
+          setSelectedQuoteId(null);
         }
       } else {
         setError("Không thể tạo vận đơn. Vui lòng thử lại.");
@@ -858,15 +932,15 @@ export function CreateShipmentForm() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Thu hộ COD (₫)" id="cod-amount">
-            <Input id="cod-amount" type="number" min="0" max="20000000" step="1000" value={codAmount} className="h-11" onChange={(event) => setCodAmount(event.target.value)} />
+            <Input id="cod-amount" type="number" min="0" step="1000" value={codAmount} className="h-11" onChange={(event) => setCodAmount(event.target.value)} />
           </Field>
           <Field label="Giá trị khai báo (₫)" id="declared-value">
-            <Input id="declared-value" type="number" min="0" max="20000000" step="1000" value={declaredValue} className="h-11" onChange={(event) => setDeclaredValue(event.target.value)} />
+            <Input id="declared-value" type="number" min="0" step="1000" value={declaredValue} className="h-11" onChange={(event) => setDeclaredValue(event.target.value)} />
           </Field>
           <Field label="Người trả cước" id="fee-payer">
             <select id="fee-payer" className={selectClassName} value={shippingFeePayer} onChange={(event) => setShippingFeePayer(event.target.value as ShippingFeePayer)}>
-              <option value="Sender">Người gửi</option>
-              <option value="Recipient">Người nhận</option>
+              <option value="SENDER">Người gửi</option>
+              <option value="RECIPIENT">Người nhận</option>
             </select>
           </Field>
           <Field label="Mã đơn phía Merchant" id="merchant-reference">
@@ -902,7 +976,9 @@ export function CreateShipmentForm() {
       <div className="flex justify-end">
         <Button type="submit" size="lg" className="h-12 px-7" disabled={isQuoting || creatingQuoteId !== null}>
           {isQuoting ? <LoaderCircleIcon className="animate-spin" /> : <ReceiptTextIcon />}
-          Tính cước cho {parcels.length} kiện
+          {quote && (!quoteMatchesForm || quoteExpired)
+            ? "Tính lại cước"
+            : `Tính cước cho ${parcels.length} kiện`}
         </Button>
       </div>
 
@@ -910,21 +986,113 @@ export function CreateShipmentForm() {
         <section className="rounded-3xl border bg-surface-subtle p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-black tracking-[0.14em] text-primary uppercase">Báo giá sẵn sàng</p>
-              <h2 className="mt-2 font-heading text-2xl font-black">Chọn tốc độ giao phù hợp</h2>
+              <p className="text-xs font-black tracking-[0.14em] text-primary uppercase">
+                Chọn dịch vụ vận chuyển
+              </p>
+              <h2 className="mt-2 font-heading text-2xl font-black">
+                Báo giá cho {quote.parcelCount} kiện
+              </h2>
             </div>
-            <p className="text-xs text-muted-foreground">Báo giá áp dụng cho {quote.parcelCount} kiện</p>
+            <div className="text-right text-xs text-muted-foreground">
+              <p>Phiên bản giá {quote.rateVersion}</p>
+              <p className={cn(
+                "mt-1 font-bold",
+                quoteExpired ? "text-destructive" : "text-foreground",
+              )}>
+                {quoteMatchesForm
+                  ? quoteExpired
+                    ? "Báo giá đã hết hạn"
+                    : `Hiệu lực còn ${formatQuoteCountdown(quote.expiresAt, now)}`
+                  : "Thông tin đã thay đổi"}
+              </p>
+            </div>
           </div>
+
+          {!quoteMatchesForm ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+              <div>
+                <p className="font-black">Báo giá này không còn khớp với đơn hàng.</p>
+                <p className="mt-1 text-muted-foreground">
+                  Bạn đã đổi địa điểm, cân nặng, kích thước, COD hoặc giá trị khai báo. Hãy tính lại cước trước khi chọn dịch vụ.
+                </p>
+              </div>
+              <Button type="submit" variant="outline" disabled={isQuoting}>
+                {isQuoting ? <LoaderCircleIcon className="animate-spin" /> : <ReceiptTextIcon />}
+                Tính lại cước
+              </Button>
+            </div>
+          ) : quoteExpired ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
+              <div>
+                <p className="font-black text-destructive">Báo giá đã hết hạn.</p>
+                <p className="mt-1 text-muted-foreground">
+                  Giá và khả năng phục vụ có thể đã thay đổi. Hãy lấy báo giá mới trước khi tiếp tục.
+                </p>
+              </div>
+              <Button type="submit" variant="outline" disabled={isQuoting}>
+                {isQuoting ? <LoaderCircleIcon className="animate-spin" /> : <ReceiptTextIcon />}
+                Tính lại cước
+              </Button>
+            </div>
+          ) : null}
+
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             {quote.options.map((option) => (
               <QuoteOptionCard
                 key={option.quoteId}
                 option={option}
-                isCreating={creatingQuoteId === option.quoteId}
-                onCreate={() => void handleCreate(option)}
+                selected={selectedOption?.quoteId === option.quoteId}
+                disabled={!quoteUsable || creatingQuoteId !== null}
+                onSelect={() => {
+                  setSelectedQuoteId(option.quoteId);
+                  setError(null);
+                  setErrorCode(null);
+                }}
               />
             ))}
           </div>
+
+          {quoteUsable ? (
+            <div className="mt-5 rounded-2xl border bg-background p-5">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p className="text-xs font-black tracking-[0.12em] text-primary uppercase">
+                    Dịch vụ đã chọn
+                  </p>
+                  {selectedOption ? (
+                    <>
+                      <p className="mt-2 font-heading text-xl font-black">
+                        Pavex {selectedOption.serviceLevel === "Express" ? "Nhanh" : "Tiêu chuẩn"} · {formatCurrency(selectedOption.total)}
+                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Dự kiến {selectedOption.estimatedMinDays}–{selectedOption.estimatedMaxDays} ngày · báo giá còn {formatQuoteCountdown(quote.expiresAt, now)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                      Chọn Tiêu chuẩn hoặc Nhanh ở phía trên để giữ báo giá cho bước xác nhận.
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="button"
+                  size="lg"
+                  className="h-12 min-w-48"
+                  disabled={!selectedOption || creatingQuoteId !== null}
+                  onClick={() => void handleCreate()}
+                >
+                  {creatingQuoteId ? (
+                    <LoaderCircleIcon className="animate-spin" />
+                  ) : (
+                    <CheckCircle2Icon />
+                  )}
+                  Tạo vận đơn
+                </Button>
+              </div>
+
+            </div>
+          ) : null}
         </section>
       ) : null}
     </form>

@@ -1,82 +1,46 @@
 export const shipmentStatuses = [
-  "AwaitingPickup",
-  "PickedUp",
-  "AtOriginHub",
-  "InTransit",
-  "AtDestinationHub",
-  "OutForDelivery",
-  "DeliveryFailed",
-  "PartiallyDelivered",
-  "Delivered",
-  "Returning",
-  "Returned",
-  "Cancelled",
+  "AWAITING_PICKUP",
+  "PICKED_UP",
+  "AT_ORIGIN_HUB",
+  "IN_TRANSIT",
+  "AT_DESTINATION_HUB",
+  "OUT_FOR_DELIVERY",
+  "DELIVERY_FAILED",
+  "PARTIALLY_DELIVERED",
+  "DELIVERED",
+  "RETURNING",
+  "RETURNED",
+  "CANCELLED",
 ] as const;
 
-export const shipmentLifecycleStatuses = ["Draft", "Active", "Completed", "Cancelled"] as const;
-
+export const shipmentLifecycleStatuses = ["ACTIVE", "COMPLETED", "CANCELLED"] as const;
+export const shipmentServiceLevels = ["STANDARD", "EXPRESS"] as const;
+export const shipmentRoutingStatuses = ["UNPLANNED", "RESERVED", "IN_TRANSIT", "CONSUMED", "RELEASED"] as const;
+export const shipmentCoverageTiers = ["STANDARD", "REMOTE", "ISLAND"] as const;
+export const shipmentPricingZones = ["SAME_SERVICE_AREA", "SAME_REGION", "CROSS_REGION"] as const;
 export const parcelStatuses = shipmentStatuses.filter(
-  (status) => status !== "PartiallyDelivered",
+  (status) => status !== "PARTIALLY_DELIVERED",
 );
-
-export const parcelStages = [
-  "AwaitingPickup",
-  "PickedUp",
-  "AtHub",
-  "InTransit",
-  "OutForDelivery",
-  "DeliveryException",
-  "Delivered",
-  "Returning",
-  "Returned",
-  "Cancelled",
-] as const;
-
 export const goodsCategories = [
-  "Documents",
-  "Apparel",
-  "Electronics",
-  "DryFood",
-  "Cosmetics",
-  "Household",
-  "FragileGoods",
-  "Other",
+  "DOCUMENTS",
+  "APPAREL",
+  "ELECTRONICS",
+  "DRY_FOOD",
+  "COSMETICS",
+  "HOUSEHOLD",
+  "FRAGILE_GOODS",
+  "OTHER",
 ] as const;
-
-export const shipmentRoutingStatuses = ["Unplanned", "Reserved", "InTransit", "Consumed", "Released"] as const;
-export const shipmentRouteLegStatuses = ["Reserved", "Consumed", "Released"] as const;
-export const parcelFlowDirections = ["Forward", "Return"] as const;
-export const parcelLocationTypes = ["Unknown", "Sender", "Hub", "RouteLeg", "Courier", "Recipient"] as const;
-export const parcelCustodyTypes = ["Unknown", "Sender", "Courier", "Hub", "LineHaul", "Recipient"] as const;
-export const parcelScanActions = [
-  "PickupCollected",
-  "HubReceived",
-  "HubLoaded",
-  "HubUnloaded",
-  "HubDeparted",
-  "CourierHandover",
-  "CourierReturned",
-  "ReturnReceived",
-  "ReturnDeparted",
-  "ManualCheckpoint",
-] as const;
-export const parcelScanSources = ["MobileApp", "HandheldScanner", "AdminWeb", "System", "Api"] as const;
-export const parcelScanOutcomes = ["Accepted", "Rejected"] as const;
 
 export type ShipmentStatus = (typeof shipmentStatuses)[number];
 export type ShipmentLifecycleStatus = (typeof shipmentLifecycleStatuses)[number];
-export type ParcelStatus = (typeof parcelStatuses)[number];
-export type ParcelStage = (typeof parcelStages)[number];
-export type GoodsCategory = (typeof goodsCategories)[number];
+export type ShipmentServiceLevel = (typeof shipmentServiceLevels)[number];
 export type ShipmentRoutingStatus = (typeof shipmentRoutingStatuses)[number];
-export type ShipmentRouteLegStatus = (typeof shipmentRouteLegStatuses)[number];
-export type ParcelFlowDirection = (typeof parcelFlowDirections)[number];
-export type ParcelLocationType = (typeof parcelLocationTypes)[number];
-export type ParcelCustodyType = (typeof parcelCustodyTypes)[number];
-export type ParcelScanAction = (typeof parcelScanActions)[number];
-export type ParcelScanSource = (typeof parcelScanSources)[number];
-export type ParcelScanOutcome = (typeof parcelScanOutcomes)[number];
-export type ShippingFeePayer = "Sender" | "Recipient";
+export type ShipmentCoverageTier = (typeof shipmentCoverageTiers)[number];
+export type ShipmentPricingZone = (typeof shipmentPricingZones)[number];
+export type ParcelStatus = (typeof parcelStatuses)[number];
+export type GoodsCategory = (typeof goodsCategories)[number];
+export type ShippingFeePayer = "SENDER" | "RECIPIENT";
 
 export type ShipmentAddressInput = {
   contactName: string;
@@ -103,41 +67,17 @@ export type CreateShipmentInput = {
   note: string | null;
 };
 
-export type UpdateShipmentInput = {
-  merchantReference: string | null;
-  note: string | null;
-  version: number;
+export type ShipmentAddress = ShipmentAddressInput & {
+  provinceName: string;
+  wardName: string;
 };
-
-export type ShipmentSummary = {
-  id: string;
-  trackingCode: string;
-  merchantReference: string | null;
-  status: ShipmentStatus;
-  lifecycleStatus: ShipmentLifecycleStatus;
-  serviceLevel: string;
-  shippingFee: number;
-  codAmount: number;
-  originHubCode: string;
-  destinationHubCode: string;
-  parcelCount: number;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type ShipmentPage = {
-  items: ShipmentSummary[];
-  nextCursor: string | null;
-};
-
-export type ShipmentAddress = ShipmentAddressInput;
 
 export type ShipmentPricing = {
-  quoteId: string;
-  quoteRequestId: string;
+  rateCode: string;
   rateVersion: string;
-  serviceLevel: string;
-  lane: string;
+  currency: string;
+  serviceLevel: ShipmentServiceLevel;
+  pricingZone: ShipmentPricingZone;
   baseFee: number;
   additionalWeightFee: number;
   areaSurcharge: number;
@@ -148,53 +88,24 @@ export type ShipmentPricing = {
   declaredValue: number;
   estimatedMinDays: number;
   estimatedMaxDays: number;
-  quoteExpiresAt: string;
-};
-
-export type ShipmentRouteLeg = {
-  id: string;
-  sequence: number;
-  capacityReservationId: string | null;
-  laneId: string;
-  laneCode: string;
-  fromHubId: string;
-  fromHubCode: string;
-  toHubId: string;
-  toHubCode: string;
-  transportMode: string;
-  serviceDate: string;
-  departureAt: string;
-  arrivalAt: string;
-  estimatedTransitMinutes: number;
-  distanceKm: number | null;
-  reservedWeightKg: number;
-  status: ShipmentRouteLegStatus;
 };
 
 export type ShipmentRouting = {
-  originServiceAreaId: string;
-  originHubId: string;
   originHubCode: string;
-  originGatewayHubId: string;
-  originGatewayHubCode: string;
-  destinationServiceAreaId: string;
-  destinationHubId: string;
+  originHubName: string;
+  originCoverageTier: ShipmentCoverageTier;
   destinationHubCode: string;
-  destinationGatewayHubId: string;
-  destinationGatewayHubCode: string;
+  destinationHubName: string;
+  destinationCoverageTier: ShipmentCoverageTier;
   routeRevision: number;
-  capacityReservationBatchId: string | null;
   reservedWeightKg: number;
-  status: ShipmentRoutingStatus;
-  readyAt: string | null;
   estimatedDeliveryAt: string | null;
   estimatedTransitMinutes: number | null;
   distanceKm: number | null;
-  legs: ShipmentRouteLeg[];
+  status: ShipmentRoutingStatus;
 };
 
 export type Parcel = {
-  id: string;
   code: string;
   sequence: number;
   description: string;
@@ -208,69 +119,68 @@ export type Parcel = {
   widthCm: number;
   heightCm: number;
   status: ParcelStatus;
-  stage: ParcelStage;
-  flowDirection: ParcelFlowDirection;
-  currentLocationType: ParcelLocationType;
-  currentHubId: string | null;
-  currentRouteLegId: string | null;
-  currentAssignmentId: string | null;
-  custodyType: ParcelCustodyType;
-  custodyReferenceId: string | null;
-  version: number;
-  updatedAt: string;
 };
 
-export type ShipmentEvent = {
-  id: string;
-  parcelId: string | null;
-  status: ShipmentStatus;
-  parcelStage: ParcelStage | null;
-  code: string;
-  description: string;
-  actorUserId: string | null;
-  hubId: string | null;
-  locationName: string | null;
-  routeLegId: string | null;
-  assignmentId: string | null;
-  scanId: string | null;
-  occurredAt: string;
-  recordedAt: string;
-};
-
-export type ParcelScan = {
-  scanId: string;
-  parcelId: string;
-  action: ParcelScanAction;
-  actorUserId: string;
-  source: ParcelScanSource;
-  outcome: ParcelScanOutcome;
-  hubId: string | null;
-  routeLegId: string | null;
-  assignmentId: string | null;
-  deviceId: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  rejectionCode: string | null;
-  occurredAt: string;
-  receivedAt: string;
-};
-
-export type Shipment = {
-  id: string;
+export type ShipmentCreated = {
   trackingCode: string;
-  merchantId: string;
   merchantReference: string | null;
   status: ShipmentStatus;
-  lifecycleStatus: ShipmentLifecycleStatus;
-  version: number;
   sender: ShipmentAddress;
   recipient: ShipmentAddress;
   shippingFeePayer: ShippingFeePayer;
   pricing: ShipmentPricing;
   routing: ShipmentRouting;
   parcels: Parcel[];
-  events: ShipmentEvent[];
-  scans: ParcelScan[];
+  note: string | null;
+  createdAt: string;
+};
+
+export type ShipmentSummary = {
+  trackingCode: string;
+  merchantReference: string | null;
+  status: ShipmentStatus;
+  serviceLevel: ShipmentServiceLevel;
+  shippingFee: number;
+  codAmount: number;
+  destinationProvinceCode: string;
+  destinationProvinceName: string;
+  destinationWardCode: string;
+  destinationWardName: string;
+  originHubCode: string;
+  originHubName: string;
+  destinationHubCode: string;
+  destinationHubName: string;
+  parcelCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ShipmentPage = {
+  items: ShipmentSummary[];
+  nextCursor: string | null;
+};
+
+export type ShipmentTimelineEvent = {
+  status: ShipmentStatus;
+  code: string;
+  description: string;
+  parcelCode: string | null;
+  locationName: string | null;
+  occurredAt: string;
+};
+
+export type Shipment = {
+  trackingCode: string;
+  merchantReference: string | null;
+  status: ShipmentStatus;
+  lifecycleStatus: ShipmentLifecycleStatus;
+  sender: ShipmentAddress;
+  recipient: ShipmentAddress;
+  shippingFeePayer: ShippingFeePayer;
+  pricing: ShipmentPricing;
+  routing: ShipmentRouting;
+  parcels: Parcel[];
+  timeline: ShipmentTimelineEvent[];
   note: string | null;
   cancellationReason: string | null;
   cancelledAt: string | null;
@@ -283,15 +193,25 @@ export type PublicTracking = {
   trackingCode: string;
   parcelCode: string | null;
   status: string;
-  serviceLevel: string;
-  origin: { provinceCode: string; wardCode: string };
-  destination: { provinceCode: string; wardCode: string };
+  serviceLevel: ShipmentServiceLevel;
+  origin: {
+    provinceCode: string;
+    provinceName: string;
+    wardCode: string;
+    wardName: string;
+  };
+  destination: {
+    provinceCode: string;
+    provinceName: string;
+    wardCode: string;
+    wardName: string;
+  };
   currentLocation: string | null;
   estimatedDeliveryFrom: string;
   estimatedDeliveryTo: string;
   parcelCount: number;
   timeline: Array<{
-    status: string;
+    status: ShipmentStatus;
     description: string;
     locationName: string | null;
     occurredAt: string;
@@ -318,15 +238,6 @@ function isNullableNumber(value: unknown): value is number | null {
   return value === null || isNumber(value);
 }
 
-function isUuid(value: unknown): value is string {
-  return isString(value) &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-}
-
-function isNullableUuid(value: unknown): value is string | null {
-  return value === null || isUuid(value);
-}
-
 function isDate(value: unknown): value is string {
   return isString(value) && !Number.isNaN(Date.parse(value));
 }
@@ -335,8 +246,9 @@ function isNullableDate(value: unknown): value is string | null {
   return value === null || isDate(value);
 }
 
-function isDateOnly(value: unknown): value is string {
-  return isString(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
+function isUuid(value: unknown): value is string {
+  return isString(value) &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 function oneOf<T extends readonly string[]>(values: T, value: unknown): value is T[number] {
@@ -350,33 +262,129 @@ function parseAddress(value: unknown): ShipmentAddress | null {
     !isString(value.contactPhone) ||
     !isString(value.addressLine) ||
     !isString(value.provinceCode) ||
-    !isString(value.wardCode)
-  ) {
-    return null;
-  }
+    !isString(value.provinceName) ||
+    !isString(value.wardCode) ||
+    !isString(value.wardName)
+  ) return null;
 
   return value as ShipmentAddress;
+}
+
+function parsePricing(value: unknown): ShipmentPricing | null {
+  if (!isRecord(value)) return null;
+  const numberFields = [
+    "baseFee", "additionalWeightFee", "areaSurcharge", "codFee", "insuranceFee",
+    "shippingFee", "codAmount", "declaredValue", "estimatedMinDays", "estimatedMaxDays",
+  ] as const;
+
+  if (
+    !isString(value.rateCode) ||
+    !isString(value.rateVersion) ||
+    !isString(value.currency) ||
+    !oneOf(shipmentServiceLevels, value.serviceLevel) ||
+    !oneOf(shipmentPricingZones, value.pricingZone) ||
+    !numberFields.every((field) => isNumber(value[field]))
+  ) return null;
+
+  return value as ShipmentPricing;
+}
+
+function parseRouting(value: unknown): ShipmentRouting | null {
+  if (
+    !isRecord(value) ||
+    !isString(value.originHubCode) ||
+    !isString(value.originHubName) ||
+    !oneOf(shipmentCoverageTiers, value.originCoverageTier) ||
+    !isString(value.destinationHubCode) ||
+    !isString(value.destinationHubName) ||
+    !oneOf(shipmentCoverageTiers, value.destinationCoverageTier) ||
+    !Number.isInteger(value.routeRevision) ||
+    !isNumber(value.reservedWeightKg) ||
+    !isNullableDate(value.estimatedDeliveryAt) ||
+    !isNullableNumber(value.estimatedTransitMinutes) ||
+    !isNullableNumber(value.distanceKm) ||
+    !oneOf(shipmentRoutingStatuses, value.status)
+  ) return null;
+
+  return value as ShipmentRouting;
+}
+
+function parseParcel(value: unknown): Parcel | null {
+  if (!isRecord(value)) return null;
+  const numberFields = [
+    "sequence", "quantity", "actualWeightKg", "volumetricWeightKg", "chargeableWeightKg",
+    "lengthCm", "widthCm", "heightCm",
+  ] as const;
+
+  if (
+    !isString(value.code) ||
+    !isString(value.description) ||
+    !numberFields.every((field) => isNumber(value[field])) ||
+    !oneOf(goodsCategories, value.category) ||
+    typeof value.isFragile !== "boolean" ||
+    !oneOf(parcelStatuses, value.status)
+  ) return null;
+
+  return value as Parcel;
+}
+
+export function parseShipmentCreated(value: unknown): ShipmentCreated | null {
+  if (!isRecord(value)) return null;
+  const sender = parseAddress(value.sender);
+  const recipient = parseAddress(value.recipient);
+  const pricing = parsePricing(value.pricing);
+  const routing = parseRouting(value.routing);
+  const parcels = Array.isArray(value.parcels) ? value.parcels.map(parseParcel) : [];
+
+  if (
+    !isString(value.trackingCode) ||
+    !isNullableString(value.merchantReference) ||
+    !oneOf(shipmentStatuses, value.status) ||
+    !sender || !recipient ||
+    (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") ||
+    !pricing || !routing ||
+    !Array.isArray(value.parcels) ||
+    !parcels.every((parcel): parcel is Parcel => parcel !== null) ||
+    !isNullableString(value.note) ||
+    !isDate(value.createdAt)
+  ) return null;
+
+  return {
+    trackingCode: value.trackingCode,
+    merchantReference: value.merchantReference,
+    status: value.status,
+    sender,
+    recipient,
+    shippingFeePayer: value.shippingFeePayer,
+    pricing,
+    routing,
+    parcels,
+    note: value.note,
+    createdAt: value.createdAt,
+  };
 }
 
 function parseShipmentSummary(value: unknown): ShipmentSummary | null {
   if (
     !isRecord(value) ||
-    !isUuid(value.id) ||
     !isString(value.trackingCode) ||
     !isNullableString(value.merchantReference) ||
     !oneOf(shipmentStatuses, value.status) ||
-    !oneOf(shipmentLifecycleStatuses, value.lifecycleStatus) ||
-    !isString(value.serviceLevel) ||
+    !oneOf(shipmentServiceLevels, value.serviceLevel) ||
     !isNumber(value.shippingFee) ||
     !isNumber(value.codAmount) ||
+    !isString(value.destinationProvinceCode) ||
+    !isString(value.destinationProvinceName) ||
+    !isString(value.destinationWardCode) ||
+    !isString(value.destinationWardName) ||
     !isString(value.originHubCode) ||
+    !isString(value.originHubName) ||
     !isString(value.destinationHubCode) ||
+    !isString(value.destinationHubName) ||
     !isNumber(value.parcelCount) ||
     !isDate(value.createdAt) ||
     !isDate(value.updatedAt)
-  ) {
-    return null;
-  }
+  ) return null;
 
   return value as ShipmentSummary;
 }
@@ -385,200 +393,23 @@ export function parseShipmentPage(value: unknown): ShipmentPage | null {
   if (!isRecord(value) || !Array.isArray(value.items) || !isNullableString(value.nextCursor)) {
     return null;
   }
-
   const items = value.items.map(parseShipmentSummary);
   return items.every((item): item is ShipmentSummary => item !== null)
     ? { items, nextCursor: value.nextCursor }
     : null;
 }
 
-function parsePricing(value: unknown): ShipmentPricing | null {
-  if (!isRecord(value)) return null;
-
-  const stringFields = ["rateVersion", "serviceLevel", "lane"] as const;
-  const numberFields = [
-    "baseFee", "additionalWeightFee", "areaSurcharge", "codFee",
-    "insuranceFee", "shippingFee", "codAmount", "declaredValue",
-    "estimatedMinDays", "estimatedMaxDays",
-  ] as const;
-
-  if (
-    !isUuid(value.quoteId) ||
-    !isUuid(value.quoteRequestId) ||
-    !stringFields.every((key) => isString(value[key])) ||
-    !numberFields.every((key) => isNumber(value[key])) ||
-    !isDate(value.quoteExpiresAt)
-  ) return null;
-
-  return value as ShipmentPricing;
-}
-
-function parseRouteLeg(value: unknown): ShipmentRouteLeg | null {
+function parseTimelineEvent(value: unknown): ShipmentTimelineEvent | null {
   if (
     !isRecord(value) ||
-    !isUuid(value.id) ||
-    !Number.isInteger(value.sequence) ||
-    !isNullableUuid(value.capacityReservationId) ||
-    !isUuid(value.laneId) ||
-    !isString(value.laneCode) ||
-    !isUuid(value.fromHubId) ||
-    !isString(value.fromHubCode) ||
-    !isUuid(value.toHubId) ||
-    !isString(value.toHubCode) ||
-    !isString(value.transportMode) ||
-    !isDateOnly(value.serviceDate) ||
-    !isDate(value.departureAt) ||
-    !isDate(value.arrivalAt) ||
-    !isNumber(value.estimatedTransitMinutes) ||
-    !isNullableNumber(value.distanceKm) ||
-    !isNumber(value.reservedWeightKg) ||
-    !oneOf(shipmentRouteLegStatuses, value.status)
-  ) return null;
-
-  return value as ShipmentRouteLeg;
-}
-
-function parseRouting(value: unknown): ShipmentRouting | null {
-  if (!isRecord(value) || !Array.isArray(value.legs)) return null;
-  const uuidFields = [
-    "originServiceAreaId", "originHubId", "originGatewayHubId",
-    "destinationServiceAreaId", "destinationHubId", "destinationGatewayHubId",
-  ] as const;
-  const codeFields = [
-    "originHubCode", "originGatewayHubCode",
-    "destinationHubCode", "destinationGatewayHubCode",
-  ] as const;
-  const legs = value.legs.map(parseRouteLeg);
-
-  if (
-    !uuidFields.every((key) => isUuid(value[key])) ||
-    !codeFields.every((key) => isString(value[key])) ||
-    !Number.isInteger(value.routeRevision) ||
-    !isNullableUuid(value.capacityReservationBatchId) ||
-    !isNumber(value.reservedWeightKg) ||
-    !oneOf(shipmentRoutingStatuses, value.status) ||
-    !isNullableDate(value.readyAt) ||
-    !isNullableDate(value.estimatedDeliveryAt) ||
-    !isNullableNumber(value.estimatedTransitMinutes) ||
-    !isNullableNumber(value.distanceKm) ||
-    !legs.every((leg): leg is ShipmentRouteLeg => leg !== null)
-  ) return null;
-
-  return { ...value, legs } as ShipmentRouting;
-}
-
-function parseParcel(value: unknown): Parcel | null {
-  if (!isRecord(value)) return null;
-  const numberFields = [
-    "sequence", "quantity", "actualWeightKg", "volumetricWeightKg",
-    "chargeableWeightKg", "lengthCm", "widthCm", "heightCm", "version",
-  ] as const;
-
-  if (
-    !isUuid(value.id) ||
+    !oneOf(shipmentStatuses, value.status) ||
     !isString(value.code) ||
     !isString(value.description) ||
-    !numberFields.every((key) => isNumber(value[key])) ||
-    !oneOf(goodsCategories, value.category) ||
-    typeof value.isFragile !== "boolean" ||
-    !oneOf(parcelStatuses, value.legacyStatus) ||
-    !oneOf(parcelStages, value.stage) ||
-    !oneOf(parcelFlowDirections, value.flowDirection) ||
-    !oneOf(parcelLocationTypes, value.currentLocationType) ||
-    !isNullableUuid(value.currentHubId) ||
-    !isNullableUuid(value.currentRouteLegId) ||
-    !isNullableUuid(value.currentAssignmentId) ||
-    !oneOf(parcelCustodyTypes, value.custodyType) ||
-    !isNullableUuid(value.custodyReferenceId) ||
-    !isDate(value.updatedAt)
-  ) return null;
-
-  return {
-    id: value.id,
-    code: value.code,
-    sequence: value.sequence as number,
-    description: value.description,
-    quantity: value.quantity as number,
-    category: value.category,
-    isFragile: value.isFragile,
-    actualWeightKg: value.actualWeightKg as number,
-    volumetricWeightKg: value.volumetricWeightKg as number,
-    chargeableWeightKg: value.chargeableWeightKg as number,
-    lengthCm: value.lengthCm as number,
-    widthCm: value.widthCm as number,
-    heightCm: value.heightCm as number,
-    status: value.legacyStatus,
-    stage: value.stage,
-    flowDirection: value.flowDirection,
-    currentLocationType: value.currentLocationType,
-    currentHubId: value.currentHubId,
-    currentRouteLegId: value.currentRouteLegId,
-    currentAssignmentId: value.currentAssignmentId,
-    custodyType: value.custodyType,
-    custodyReferenceId: value.custodyReferenceId,
-    version: value.version as number,
-    updatedAt: value.updatedAt,
-  };
-}
-
-function parseEvent(value: unknown): ShipmentEvent | null {
-  if (
-    !isRecord(value) ||
-    !isUuid(value.id) ||
-    !isNullableUuid(value.parcelId) ||
-    !oneOf(shipmentStatuses, value.shipmentStatus) ||
-    !(value.parcelStage === null || oneOf(parcelStages, value.parcelStage)) ||
-    !isString(value.code) ||
-    !isString(value.description) ||
-    !isNullableUuid(value.actorUserId) ||
-    !isNullableUuid(value.hubId) ||
+    !isNullableString(value.parcelCode) ||
     !isNullableString(value.locationName) ||
-    !isNullableUuid(value.routeLegId) ||
-    !isNullableUuid(value.assignmentId) ||
-    !isNullableUuid(value.scanId) ||
-    !isDate(value.occurredAt) ||
-    !isDate(value.recordedAt)
+    !isDate(value.occurredAt)
   ) return null;
-
-  return {
-    id: value.id,
-    parcelId: value.parcelId,
-    status: value.shipmentStatus,
-    parcelStage: value.parcelStage,
-    code: value.code,
-    description: value.description,
-    actorUserId: value.actorUserId,
-    hubId: value.hubId,
-    locationName: value.locationName,
-    routeLegId: value.routeLegId,
-    assignmentId: value.assignmentId,
-    scanId: value.scanId,
-    occurredAt: value.occurredAt,
-    recordedAt: value.recordedAt,
-  };
-}
-
-function parseScan(value: unknown): ParcelScan | null {
-  if (
-    !isRecord(value) ||
-    !isUuid(value.scanId) ||
-    !isUuid(value.parcelId) ||
-    !oneOf(parcelScanActions, value.action) ||
-    !isUuid(value.actorUserId) ||
-    !oneOf(parcelScanSources, value.source) ||
-    !oneOf(parcelScanOutcomes, value.outcome) ||
-    !isNullableUuid(value.hubId) ||
-    !isNullableUuid(value.routeLegId) ||
-    !isNullableUuid(value.assignmentId) ||
-    !isNullableString(value.deviceId) ||
-    !isNullableNumber(value.latitude) ||
-    !isNullableNumber(value.longitude) ||
-    !isNullableString(value.rejectionCode) ||
-    !isDate(value.occurredAt) ||
-    !isDate(value.receivedAt)
-  ) return null;
-
-  return value as ParcelScan;
+  return value as ShipmentTimelineEvent;
 }
 
 export function parseShipment(value: unknown): Shipment | null {
@@ -588,28 +419,20 @@ export function parseShipment(value: unknown): Shipment | null {
   const pricing = parsePricing(value.pricing);
   const routing = parseRouting(value.routing);
   const parcels = Array.isArray(value.parcels) ? value.parcels.map(parseParcel) : [];
-  const events = Array.isArray(value.events) ? value.events.map(parseEvent) : [];
-  const scans = Array.isArray(value.scans) ? value.scans.map(parseScan) : [];
+  const timeline = Array.isArray(value.timeline) ? value.timeline.map(parseTimelineEvent) : [];
 
   if (
-    !isUuid(value.id) ||
     !isString(value.trackingCode) ||
-    !isUuid(value.merchantId) ||
     !isNullableString(value.merchantReference) ||
     !oneOf(shipmentStatuses, value.status) ||
     !oneOf(shipmentLifecycleStatuses, value.lifecycleStatus) ||
-    !isNumber(value.version) ||
-    !sender ||
-    !recipient ||
-    (value.shippingFeePayer !== "Sender" && value.shippingFeePayer !== "Recipient") ||
-    !pricing ||
-    !routing ||
+    !sender || !recipient ||
+    (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") ||
+    !pricing || !routing ||
     !Array.isArray(value.parcels) ||
     !parcels.every((parcel): parcel is Parcel => parcel !== null) ||
-    !Array.isArray(value.events) ||
-    !events.every((event): event is ShipmentEvent => event !== null) ||
-    !Array.isArray(value.scans) ||
-    !scans.every((scan): scan is ParcelScan => scan !== null) ||
+    !Array.isArray(value.timeline) ||
+    !timeline.every((event): event is ShipmentTimelineEvent => event !== null) ||
     !isNullableString(value.note) ||
     !isNullableString(value.cancellationReason) ||
     !isNullableDate(value.cancelledAt) ||
@@ -619,21 +442,17 @@ export function parseShipment(value: unknown): Shipment | null {
   ) return null;
 
   return {
-    id: value.id,
     trackingCode: value.trackingCode,
-    merchantId: value.merchantId,
     merchantReference: value.merchantReference,
     status: value.status,
     lifecycleStatus: value.lifecycleStatus,
-    version: value.version as number,
     sender,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
     pricing,
     routing,
     parcels,
-    events,
-    scans,
+    timeline,
     note: value.note,
     cancellationReason: value.cancellationReason,
     cancelledAt: value.cancelledAt,
@@ -644,19 +463,20 @@ export function parseShipment(value: unknown): Shipment | null {
 }
 
 export function parsePublicTracking(value: unknown): PublicTracking | null {
-  if (!isRecord(value) || !isRecord(value.origin) || !isRecord(value.destination)) {
-    return null;
-  }
-
+  if (!isRecord(value) || !isRecord(value.origin) || !isRecord(value.destination)) return null;
   if (
     !isString(value.trackingCode) ||
     !isNullableString(value.parcelCode) ||
     !isString(value.status) ||
-    !isString(value.serviceLevel) ||
+    !oneOf(shipmentServiceLevels, value.serviceLevel) ||
     !isString(value.origin.provinceCode) ||
+    !isString(value.origin.provinceName) ||
     !isString(value.origin.wardCode) ||
+    !isString(value.origin.wardName) ||
     !isString(value.destination.provinceCode) ||
+    !isString(value.destination.provinceName) ||
     !isString(value.destination.wardCode) ||
+    !isString(value.destination.wardName) ||
     !isNullableString(value.currentLocation) ||
     !isDate(value.estimatedDeliveryFrom) ||
     !isDate(value.estimatedDeliveryTo) ||
@@ -667,7 +487,7 @@ export function parsePublicTracking(value: unknown): PublicTracking | null {
   const timeline = value.timeline.map((item) => {
     if (
       !isRecord(item) ||
-      !isString(item.status) ||
+      !oneOf(shipmentStatuses, item.status) ||
       !isString(item.description) ||
       !isNullableString(item.locationName) ||
       !isDate(item.occurredAt)
@@ -708,78 +528,52 @@ export function parseCreateShipmentInput(value: unknown): CreateShipmentInput | 
   if (!isRecord(value) || !isUuid(value.quoteId)) return null;
   const sender = parseInputAddress(value.sender);
   const recipient = parseInputAddress(value.recipient);
+  if (!sender || !recipient) return null;
+  if (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") return null;
+  if (!Array.isArray(value.parcels) || value.parcels.length < 1 || value.parcels.length > 20) return null;
 
-  if (
-    !sender ||
-    !recipient ||
-    (value.shippingFeePayer !== "Sender" && value.shippingFeePayer !== "Recipient") ||
-    !(value.merchantReference === null || (isString(value.merchantReference) && value.merchantReference.trim().length <= 100)) ||
-    !(value.note === null || (isString(value.note) && value.note.trim().length <= 1000)) ||
-    !Array.isArray(value.parcels) ||
-    value.parcels.length < 1 ||
-    value.parcels.length > 20
-  ) return null;
-
-  const parcels = value.parcels.map((item) => {
+  const parcels = value.parcels.map((parcel) => {
     if (
-      !isRecord(item) ||
-      !validText(item.description, 500) ||
-      !Number.isInteger(item.quantity) ||
-      (item.quantity as number) < 1 ||
-      !oneOf(goodsCategories, item.category) ||
-      typeof item.isFragile !== "boolean"
+      !isRecord(parcel) ||
+      !validText(parcel.description, 500) ||
+      !Number.isInteger(parcel.quantity) ||
+      (parcel.quantity as number) < 1 ||
+      (parcel.quantity as number) > 10_000 ||
+      !oneOf(goodsCategories, parcel.category) ||
+      typeof parcel.isFragile !== "boolean"
     ) return null;
+
     return {
-      description: item.description.trim(),
-      quantity: item.quantity as number,
-      category: item.category,
-      isFragile: item.isFragile,
-    };
+      description: parcel.description.trim(),
+      quantity: parcel.quantity as number,
+      category: parcel.category,
+      isFragile: parcel.isFragile,
+    } satisfies ParcelContentsInput;
   });
 
   if (!parcels.every((parcel): parcel is ParcelContentsInput => parcel !== null)) return null;
+  if (!isNullableString(value.merchantReference) || (value.merchantReference?.length ?? 0) > 100) return null;
+  if (!isNullableString(value.note) || (value.note?.length ?? 0) > 1000) return null;
 
   return {
     quoteId: value.quoteId,
-    merchantReference: isString(value.merchantReference) && value.merchantReference.trim()
-      ? value.merchantReference.trim()
-      : null,
+    merchantReference: value.merchantReference?.trim() || null,
     sender,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
     parcels,
-    note: isString(value.note) && value.note.trim() ? value.note.trim() : null,
+    note: value.note?.trim() || null,
   };
 }
 
-export function parseUpdateShipmentInput(value: unknown): UpdateShipmentInput | null {
-  if (
-    !isRecord(value) ||
-    !Number.isInteger(value.version) ||
-    (value.version as number) < 1 ||
-    !(
-      value.merchantReference === null ||
-      (isString(value.merchantReference) && value.merchantReference.trim().length <= 100)
-    ) ||
-    !(
-      value.note === null ||
-      (isString(value.note) && value.note.trim().length <= 1000)
-    )
-  ) return null;
+const shipmentCodePattern = /^PAVEX[0-9]{6}[0-9ABCDEFGHJKMNPQRSTVWXYZ]{10}$/;
+const parcelCodePattern = /^PAVEX[0-9]{6}[0-9ABCDEFGHJKMNPQRSTVWXYZ]{10}-[0-9]{2}$/;
 
-  return {
-    merchantReference: isString(value.merchantReference) && value.merchantReference.trim()
-      ? value.merchantReference.trim()
-      : null,
-    note: isString(value.note) && value.note.trim() ? value.note.trim() : null,
-    version: value.version as number,
-  };
-}
-
-export function isShipmentId(value: string) {
-  return isUuid(value);
+export function isShipmentTrackingCode(value: string) {
+  return shipmentCodePattern.test(value.trim().toUpperCase());
 }
 
 export function isTrackingCode(value: string) {
-  return /^PAVEX[A-Z0-9]{16}(?:-\d{2})?$/.test(value.trim().toUpperCase());
+  const normalized = value.trim().toUpperCase();
+  return shipmentCodePattern.test(normalized) || parcelCodePattern.test(normalized);
 }
