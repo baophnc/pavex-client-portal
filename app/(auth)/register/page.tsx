@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { GoogleSignInSection } from "@/features/auth/components/google-sign-in";
+import { getGoogleClientId } from "@/lib/auth/google-config";
 import { RegisterForm } from "@/features/auth/components/register-form";
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default async function RegisterPage() {
       </div>
 
       <GoogleSignInSection
-        clientId={process.env.GOOGLE_CLIENT_ID?.trim() || null}
+        clientId={getGoogleClientId()}
         returnTo="/"
       />
       <RegisterForm />

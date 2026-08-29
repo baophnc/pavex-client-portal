@@ -36,6 +36,38 @@ export async function POST(request: NextRequest) {
     const result = await loginWithGoogle(idToken);
 
     if (!result.ok) {
+      if (result.upstreamCode === "invalid_google_token") {
+        return authError(
+          "INVALID_GOOGLE_TOKEN",
+          "Google ID token không hợp lệ hoặc không khớp Google Client ID của Pavex.",
+          401,
+        );
+      }
+
+      if (result.upstreamCode === "external_identity_link_required") {
+        return authError(
+          "GOOGLE_LINK_REQUIRED",
+          "Email này đã có tài khoản Pavex. Hãy đăng nhập bằng mật khẩu trước khi liên kết Google.",
+          409,
+        );
+      }
+
+      if (result.upstreamCode === "google_email_not_authoritative") {
+        return authError(
+          "GOOGLE_EMAIL_NOT_TRUSTED",
+          "Google chưa xác nhận email này đủ điều kiện để tạo tài khoản tự động.",
+          400,
+        );
+      }
+
+      if (result.upstreamCode === "google_authentication_not_configured") {
+        return authError(
+          "GOOGLE_NOT_CONFIGURED",
+          "Google Sign-In chưa được cấu hình trên Auth Service.",
+          503,
+        );
+      }
+
       if (result.status === 401) {
         return authError(
           "GOOGLE_AUTH_FAILED",

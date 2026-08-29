@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { GoogleSignInSection } from "@/features/auth/components/google-sign-in";
+import { getGoogleClientId } from "@/lib/auth/google-config";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 export const metadata: Metadata = {
@@ -47,7 +48,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </div>
 
       <GoogleSignInSection
-        clientId={process.env.GOOGLE_CLIENT_ID?.trim() || null}
+        clientId={getGoogleClientId()}
         returnTo={safeReturnTo}
       />
       <LoginForm returnTo={safeReturnTo} />

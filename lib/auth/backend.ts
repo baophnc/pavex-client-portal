@@ -23,6 +23,8 @@ export type BackendFailure = {
   ok: false;
   status: number;
   retryAfter: string | null;
+  upstreamCode?: string;
+  upstreamMessage?: string;
 };
 
 export type BackendResult<T> =
@@ -49,6 +51,32 @@ function failureFrom(response: Response): BackendFailure {
     ok: false,
     status: response.status,
     retryAfter: response.headers.get("retry-after"),
+  };
+}
+
+async function googleFailureFrom(response: Response): Promise<BackendFailure> {
+  const payload = (await response.json().catch(() => null)) as unknown;
+  let upstreamCode: string | undefined;
+  let upstreamMessage: string | undefined;
+
+  if (typeof payload === "object" && payload !== null && "error" in payload) {
+    const error = (payload as { error?: unknown }).error;
+
+    if (typeof error === "object" && error !== null) {
+      const candidate = error as { code?: unknown; message?: unknown };
+      upstreamCode =
+        typeof candidate.code === "string" ? candidate.code : undefined;
+      upstreamMessage =
+        typeof candidate.message === "string" ? candidate.message : undefined;
+    }
+  }
+
+  return {
+    ok: false,
+    status: response.status,
+    retryAfter: response.headers.get("retry-after"),
+    upstreamCode,
+    upstreamMessage,
   };
 }
 
@@ -88,7 +116,7 @@ export async function loginWithGoogle(
   });
 
   if (!response.ok) {
-    return failureFrom(response);
+    return googleFailureFrom(response);
   }
 
   const tokens = parseAuthTokens(await readJson(response));

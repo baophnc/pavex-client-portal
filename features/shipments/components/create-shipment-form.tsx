@@ -2,6 +2,7 @@
 
 import {
   AlertCircleIcon,
+  BookUserIcon,
   BoxIcon,
   CheckCircle2Icon,
   Clock3Icon,
@@ -10,6 +11,7 @@ import {
   PackagePlusIcon,
   PlusIcon,
   ReceiptTextIcon,
+  StarIcon,
   Trash2Icon,
   TruckIcon,
   ZapIcon,
@@ -19,10 +21,18 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   AddressRequestError,
+  getAddresses,
   getProvinces,
   getWards,
 } from "@/features/addresses/api/addresses";
@@ -35,7 +45,7 @@ import {
   ShipmentRequestError,
   submitShipment,
 } from "@/features/shipments/api/shipments";
-import type { Province, Ward } from "@/lib/addresses/contracts";
+import type { Province, UserAddress, Ward } from "@/lib/addresses/contracts";
 import type { PricingOption, PricingQuote } from "@/lib/pricing/contracts";
 import {
   goodsCategories,
@@ -70,6 +80,30 @@ const emptyAddress: AddressDraft = {
   wardCode: "",
 };
 
+function normalizeShipmentPhone(phone: string) {
+  const compact = phone.replace(/[().\s-]/g, "");
+
+  if (/^\+84\d{9}$/.test(compact)) {
+    return `0${compact.slice(3)}`;
+  }
+
+  if (/^84\d{9}$/.test(compact)) {
+    return `0${compact.slice(2)}`;
+  }
+
+  return compact;
+}
+
+function addressDraftFromSaved(address: UserAddress): AddressDraft {
+  return {
+    contactName: address.contactName,
+    contactPhone: normalizeShipmentPhone(address.contactPhone),
+    addressLine: address.addressLine,
+    provinceCode: address.provinceCode,
+    wardCode: address.wardCode,
+  };
+}
+
 function newParcel(key = crypto.randomUUID()): ParcelDraft {
   return {
     key,
@@ -87,17 +121,149 @@ function newParcel(key = crypto.randomUUID()): ParcelDraft {
 const selectClassName =
   "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
+function SavedAddressPicker({
+  title,
+  addresses,
+  provinces,
+  isLoading,
+  loadError,
+  onSelect,
+}: {
+  title: string;
+  addresses: UserAddress[];
+  provinces: Province[];
+  isLoading: boolean;
+  loadError: string | null;
+  onSelect: (address: UserAddress) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const provinceNames = Object.fromEntries(
+    provinces.map((province) => [province.code, province.fullName]),
+  );
+  const orderedAddresses = [...addresses].sort(
+    (left, right) => Number(right.isDefault) - Number(left.isDefault),
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={isLoading}
+        onClick={() => setOpen(true)}
+      >
+        {isLoading ? (
+          <LoaderCircleIcon className="animate-spin" />
+        ) : (
+          <BookUserIcon />
+        )}
+        Sổ địa chỉ
+      </Button>
+
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-heading text-lg font-black">
+            Chọn địa chỉ cho {title.toLowerCase()}
+          </DialogTitle>
+          <DialogDescription>
+            Chọn một địa chỉ đã lưu. Sau khi điền, bạn vẫn có thể sửa lại từng trường.
+          </DialogDescription>
+        </DialogHeader>
+
+        {loadError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            {loadError}
+          </div>
+        ) : orderedAddresses.length === 0 ? (
+          <div className="rounded-2xl border border-dashed p-6 text-center">
+            <BookUserIcon className="mx-auto size-8 text-muted-foreground" />
+            <p className="mt-3 font-bold">Sổ địa chỉ đang trống</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Thêm địa chỉ trước để lần tạo vận đơn sau chỉ cần chọn một lần.
+            </p>
+            <Link
+              href="/account/addresses"
+              className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/80"
+            >
+              Mở sổ địa chỉ
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {orderedAddresses.map((address) => (
+              <button
+                key={address.id}
+                type="button"
+                className="rounded-2xl border bg-background p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+                onClick={() => {
+                  onSelect(address);
+                  setOpen(false);
+                }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-black">{address.label}</p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {address.contactName} · {address.contactPhone}
+                    </p>
+                  </div>
+                  {address.isDefault ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] font-black text-primary">
+                      <StarIcon className="size-3" />
+                      Mặc định
+                    </span>
+                  ) : null}
+                </div>
+
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  {address.addressLine}
+                  {provinceNames[address.provinceCode]
+                    ? `, ${provinceNames[address.provinceCode]}`
+                    : ""}
+                </p>
+
+                <p className="mt-3 text-xs font-bold text-primary">
+                  Dùng địa chỉ này
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex justify-end border-t pt-4">
+          <Link
+            href="/account/addresses"
+            className="text-sm font-bold text-primary underline-offset-4 hover:underline"
+          >
+            Quản lý sổ địa chỉ
+          </Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AddressFields({
   title,
   tone,
   value,
   provinces,
+  savedAddresses,
+  isLoadingAddresses,
+  addressBookError,
   onChange,
 }: {
   title: string;
   tone: "primary" | "accent";
   value: AddressDraft;
   provinces: Province[];
+  savedAddresses: UserAddress[];
+  isLoadingAddresses: boolean;
+  addressBookError: string | null;
   onChange: (value: AddressDraft) => void;
 }) {
   const [wards, setWards] = useState<Ward[]>([]);
@@ -130,16 +296,27 @@ function AddressFields({
   return (
     <fieldset className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
       <legend className="sr-only">{title}</legend>
-      <div className="mb-5 flex items-center gap-3">
-        <span className={cn(
-          "flex size-10 items-center justify-center rounded-2xl",
-          tone === "primary"
-            ? "bg-primary/10 text-primary"
-            : "bg-brand-accent/25 text-brand-accent-foreground",
-        )}>
-          <MapPinIcon className="size-5" />
-        </span>
-        <h2 className="font-heading text-lg font-black">{title}</h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className={cn(
+            "flex size-10 items-center justify-center rounded-2xl",
+            tone === "primary"
+              ? "bg-primary/10 text-primary"
+              : "bg-brand-accent/25 text-brand-accent-foreground",
+          )}>
+            <MapPinIcon className="size-5" />
+          </span>
+          <h2 className="font-heading text-lg font-black">{title}</h2>
+        </div>
+
+        <SavedAddressPicker
+          title={title}
+          addresses={savedAddresses}
+          provinces={provinces}
+          isLoading={isLoadingAddresses}
+          loadError={addressBookError}
+          onSelect={(address) => onChange(addressDraftFromSaved(address))}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -396,6 +573,9 @@ export function CreateShipmentForm() {
   const router = useRouter();
   const keys = useRef(new Map<string, string>());
   const [provinces, setProvinces] = useState<Province[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<UserAddress[]>([]);
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
+  const [addressBookError, setAddressBookError] = useState<string | null>(null);
   const [sender, setSender] = useState<AddressDraft>(emptyAddress);
   const [recipient, setRecipient] = useState<AddressDraft>(emptyAddress);
   const [parcels, setParcels] = useState<ParcelDraft[]>([newParcel("initial-parcel")]);
@@ -419,6 +599,34 @@ export function CreateShipmentForm() {
           ? reason.message
           : "Không thể tải dữ liệu tỉnh/thành.",
       ));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void getAddresses()
+      .then((addresses) => {
+        if (cancelled) return;
+
+        setSavedAddresses(addresses);
+        setAddressBookError(null);
+      })
+      .catch((reason) => {
+        if (cancelled) return;
+
+        setAddressBookError(
+          reason instanceof AddressRequestError
+            ? reason.message
+            : "Không thể tải sổ địa chỉ.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingAddresses(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -584,8 +792,26 @@ export function CreateShipmentForm() {
   return (
     <form onSubmit={handleQuote} className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        <AddressFields title="Người gửi" tone="primary" value={sender} provinces={provinces} onChange={setSender} />
-        <AddressFields title="Người nhận" tone="accent" value={recipient} provinces={provinces} onChange={setRecipient} />
+        <AddressFields
+          title="Người gửi"
+          tone="primary"
+          value={sender}
+          provinces={provinces}
+          savedAddresses={savedAddresses}
+          isLoadingAddresses={isLoadingAddresses}
+          addressBookError={addressBookError}
+          onChange={setSender}
+        />
+        <AddressFields
+          title="Người nhận"
+          tone="accent"
+          value={recipient}
+          provinces={provinces}
+          savedAddresses={savedAddresses}
+          isLoadingAddresses={isLoadingAddresses}
+          addressBookError={addressBookError}
+          onChange={setRecipient}
+        />
       </div>
 
       <section className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">

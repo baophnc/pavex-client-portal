@@ -21,7 +21,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentCustomer, ProfileRequestError } from "@/features/auth/api/profile";
+import {
+  getCurrentCustomer,
+  ProfileRequestError,
+} from "@/features/auth/api/profile";
 import {
   createMerchantApplication,
   getMerchantApplication,
@@ -77,7 +80,8 @@ function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
 
   if (!values.businessName || values.businessName.length > 255) {
-    errors.businessName = "Nhập tên doanh nghiệp hoặc cửa hàng, tối đa 255 ký tự.";
+    errors.businessName =
+      "Nhập tên doanh nghiệp hoặc cửa hàng, tối đa 255 ký tự.";
   }
 
   if (!values.contactName || values.contactName.length > 200) {
@@ -124,7 +128,9 @@ function MerchantDetails({ profile }: { profile: MerchantProfile }) {
     <dl className="mt-6 grid gap-x-6 gap-y-4 border-t pt-6 sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+          <dt className="text-xs font-semibold text-muted-foreground">
+            {label}
+          </dt>
           <dd className="mt-1 text-sm font-bold text-foreground">{value}</dd>
         </div>
       ))}
@@ -141,7 +147,7 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
       description:
         "Pavex đang kiểm tra thông tin kinh doanh. Bạn vẫn dùng tài khoản Customer bình thường trong thời gian chờ.",
       iconClass: "bg-amber-100 text-amber-700",
-      panelClass: "border-amber-200/70 bg-amber-50/60",
+      panelClass: "border-amber-200/70 ",
     },
     Active: {
       icon: BadgeCheckIcon,
@@ -150,7 +156,7 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
       description:
         "Quyền Merchant đã được cấp ngay trên tài khoản hiện tại. Bạn không cần đăng xuất hay tạo tài khoản mới.",
       iconClass: "bg-emerald-100 text-emerald-700",
-      panelClass: "border-emerald-200/70 bg-emerald-50/60",
+      panelClass: "border-emerald-200/70 ",
     },
     Suspended: {
       icon: BanIcon,
@@ -159,7 +165,7 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
       description:
         "Tài khoản Customer của bạn vẫn hoạt động. Liên hệ Pavex để được hỗ trợ mở lại quyền Merchant.",
       iconClass: "bg-orange-100 text-orange-700",
-      panelClass: "border-orange-200/70 bg-orange-50/60",
+      panelClass: "border-orange-200/70 ",
     },
     Rejected: {
       icon: AlertCircleIcon,
@@ -168,15 +174,19 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
       description:
         "Xem lý do, cập nhật thông tin bên dưới rồi gửi lại để Pavex xét duyệt.",
       iconClass: "bg-red-100 text-red-700",
-      panelClass: "border-red-200/70 bg-red-50/60",
+      panelClass: "border-red-200/70 ",
     },
   }[profile.status];
   const Icon = status.icon;
 
   return (
-    <section className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${status.panelClass}`}>
+    <section
+      className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${status.panelClass}`}
+    >
       <div className="flex items-start gap-4">
-        <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${status.iconClass}`}>
+        <span
+          className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${status.iconClass}`}
+        >
           <Icon className="size-6" />
         </span>
         <div className="min-w-0">
@@ -199,14 +209,19 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
         </div>
       ) : null}
 
-      {profile.status !== "Rejected" ? <MerchantDetails profile={profile} /> : null}
+      {profile.status !== "Rejected" ? (
+        <MerchantDetails profile={profile} />
+      ) : null}
     </section>
   );
 }
 
 function MerchantSkeleton() {
   return (
-    <div className="grid gap-5 lg:grid-cols-[18rem_1fr]" aria-label="Đang tải đăng ký Merchant">
+    <div
+      className="grid gap-5 lg:grid-cols-[18rem_1fr]"
+      aria-label="Đang tải đăng ký Merchant"
+    >
       <Skeleton className="h-72 rounded-2xl" />
       <Skeleton className="h-[32rem] rounded-2xl" />
     </div>
@@ -229,9 +244,7 @@ export function MerchantOnboarding() {
     void getCurrentCustomer()
       .then(async (user) => {
         if (user.profileStatus !== "Completed") {
-          router.replace(
-            "/complete-profile?returnTo=%2Fmerchant%2Fonboarding",
-          );
+          router.replace("/complete-profile?returnTo=%2Fmerchant%2Fonboarding");
           return;
         }
 
@@ -356,7 +369,10 @@ export function MerchantOnboarding() {
 
   if (loadError) {
     return (
-      <div role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/[0.05] p-5">
+      <div
+        role="alert"
+        className="rounded-2xl border border-destructive/20 p-5"
+      >
         <div className="flex items-start gap-3 text-destructive">
           <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
           <div>
@@ -364,7 +380,12 @@ export function MerchantOnboarding() {
             <p className="mt-1 text-sm leading-6">{loadError}</p>
           </div>
         </div>
-        <Button type="button" variant="outline" className="mt-4" onClick={() => window.location.reload()}>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4"
+          onClick={() => window.location.reload()}
+        >
           <RefreshCwIcon />
           Thử lại
         </Button>
@@ -380,15 +401,16 @@ export function MerchantOnboarding() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[18rem_1fr]">
-      <aside className="rounded-2xl border bg-utility p-5 text-white shadow-sm sm:p-6">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+      <aside className="rounded-2xl border  p-5 text-white shadow-sm sm:p-6">
+        <span className="flex size-12 items-center justify-center rounded-2xl  ring-1 ring-white/15">
           <StoreIcon className="size-6" />
         </span>
         <h2 className="mt-5 font-heading text-xl font-black">
           Bán hàng, Pavex lo giao vận
         </h2>
         <p className="mt-2 text-sm leading-6 text-white/68">
-          Dùng chung tài khoản Customer và mở thêm không gian Merchant sau khi được xác minh.
+          Dùng chung tài khoản Customer và mở thêm không gian Merchant sau khi
+          được xác minh.
         </p>
         <ul className="mt-6 grid gap-4 text-sm">
           {[
@@ -407,7 +429,11 @@ export function MerchantOnboarding() {
       <div className="grid gap-5">
         {profile ? <MerchantStatusPanel profile={profile} /> : null}
 
-        <form className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6" noValidate onSubmit={handleSubmit}>
+        <form
+          className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+          noValidate
+          onSubmit={handleSubmit}
+        >
           <div className="flex items-start gap-3 border-b pb-5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Building2Icon className="size-5" />
@@ -425,7 +451,10 @@ export function MerchantOnboarding() {
           </div>
 
           {formError ? (
-            <div role="alert" className="mt-5 flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/[0.05] px-3.5 py-3 text-sm leading-6 text-destructive">
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-2 rounded-xl border border-destructive/20 px-3.5 py-3 text-sm leading-6 text-destructive"
+            >
               <AlertCircleIcon className="mt-1 size-4 shrink-0" />
               <p>{formError}</p>
             </div>
@@ -433,7 +462,9 @@ export function MerchantOnboarding() {
 
           <div className="mt-5 grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="merchant-business-name">Tên doanh nghiệp / cửa hàng</Label>
+              <Label htmlFor="merchant-business-name">
+                Tên doanh nghiệp / cửa hàng
+              </Label>
               <Input
                 id="merchant-business-name"
                 name="businessName"
@@ -443,9 +474,15 @@ export function MerchantOnboarding() {
                 placeholder="Pavex Store"
                 className="h-11 rounded-xl px-3.5"
                 aria-invalid={fieldErrors.businessName ? true : undefined}
-                onChange={(event) => updateValue("businessName", event.target.value)}
+                onChange={(event) =>
+                  updateValue("businessName", event.target.value)
+                }
               />
-              {fieldErrors.businessName ? <p className="text-xs text-destructive">{fieldErrors.businessName}</p> : null}
+              {fieldErrors.businessName ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.businessName}
+                </p>
+              ) : null}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -461,9 +498,15 @@ export function MerchantOnboarding() {
                   placeholder="Nguyễn Văn An"
                   className="h-11 rounded-xl px-3.5"
                   aria-invalid={fieldErrors.contactName ? true : undefined}
-                  onChange={(event) => updateValue("contactName", event.target.value)}
+                  onChange={(event) =>
+                    updateValue("contactName", event.target.value)
+                  }
                 />
-                {fieldErrors.contactName ? <p className="text-xs text-destructive">{fieldErrors.contactName}</p> : null}
+                {fieldErrors.contactName ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.contactName}
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-2">
@@ -480,15 +523,26 @@ export function MerchantOnboarding() {
                   placeholder="090 123 4567"
                   className="h-11 rounded-xl px-3.5"
                   aria-invalid={fieldErrors.contactPhone ? true : undefined}
-                  onChange={(event) => updateValue("contactPhone", event.target.value)}
+                  onChange={(event) =>
+                    updateValue("contactPhone", event.target.value)
+                  }
                 />
-                {fieldErrors.contactPhone ? <p className="text-xs text-destructive">{fieldErrors.contactPhone}</p> : null}
+                {fieldErrors.contactPhone ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.contactPhone}
+                  </p>
+                ) : null}
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="merchant-contact-email">Email liên hệ <span className="font-normal text-muted-foreground">(không bắt buộc)</span></Label>
+                <Label htmlFor="merchant-contact-email">
+                  Email liên hệ{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (không bắt buộc)
+                  </span>
+                </Label>
                 <Input
                   id="merchant-contact-email"
                   name="contactEmail"
@@ -500,13 +554,24 @@ export function MerchantOnboarding() {
                   placeholder="merchant@example.com"
                   className="h-11 rounded-xl px-3.5"
                   aria-invalid={fieldErrors.contactEmail ? true : undefined}
-                  onChange={(event) => updateValue("contactEmail", event.target.value)}
+                  onChange={(event) =>
+                    updateValue("contactEmail", event.target.value)
+                  }
                 />
-                {fieldErrors.contactEmail ? <p className="text-xs text-destructive">{fieldErrors.contactEmail}</p> : null}
+                {fieldErrors.contactEmail ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.contactEmail}
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="merchant-tax-code">Mã số thuế <span className="font-normal text-muted-foreground">(không bắt buộc)</span></Label>
+                <Label htmlFor="merchant-tax-code">
+                  Mã số thuế{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (không bắt buộc)
+                  </span>
+                </Label>
                 <Input
                   id="merchant-tax-code"
                   name="taxCode"
@@ -516,20 +581,42 @@ export function MerchantOnboarding() {
                   placeholder="0312345678"
                   className="h-11 rounded-xl px-3.5"
                   aria-invalid={fieldErrors.taxCode ? true : undefined}
-                  onChange={(event) => updateValue("taxCode", event.target.value)}
+                  onChange={(event) =>
+                    updateValue("taxCode", event.target.value)
+                  }
                 />
-                {fieldErrors.taxCode ? <p className="text-xs text-destructive">{fieldErrors.taxCode}</p> : null}
+                {fieldErrors.taxCode ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.taxCode}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-md text-xs leading-5 text-muted-foreground">
-              Bằng việc gửi hồ sơ, bạn xác nhận thông tin cung cấp là chính xác và đồng ý để Pavex xác minh.
+              Bằng việc gửi hồ sơ, bạn xác nhận thông tin cung cấp là chính xác
+              và đồng ý để Pavex xác minh.
             </p>
-            <Button type="submit" size="lg" className="h-10 px-4" disabled={isSubmitting}>
-              {isSubmitting ? <LoaderCircleIcon className="animate-spin" /> : profile ? <RefreshCwIcon /> : <SendIcon />}
-              {isSubmitting ? "Đang gửi…" : profile ? "Lưu và gửi lại" : "Gửi đăng ký"}
+            <Button
+              type="submit"
+              size="lg"
+              className="h-10 px-4"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <LoaderCircleIcon className="animate-spin" />
+              ) : profile ? (
+                <RefreshCwIcon />
+              ) : (
+                <SendIcon />
+              )}
+              {isSubmitting
+                ? "Đang gửi…"
+                : profile
+                  ? "Lưu và gửi lại"
+                  : "Gửi đăng ký"}
             </Button>
           </div>
         </form>
