@@ -40,12 +40,16 @@ import {
   PricingRequestError,
   requestPricingQuote,
 } from "@/features/pricing/api/pricing";
-import { getMerchantPickupAddresses } from "@/features/merchants/api/pickup-addresses";
+import {
+  PickupAddressRequestError,
+  getMerchantPickupAddresses,
+} from "@/features/merchants/api/pickup-addresses";
 import {
   ShipmentRequestError,
   submitShipment,
 } from "@/features/shipments/api/shipments";
 import type { Province, UserAddress, Ward } from "@/lib/addresses/contracts";
+import type { MerchantPickupAddress } from "@/lib/merchants/contracts";
 import type { PricingOption, PricingQuote } from "@/lib/pricing/contracts";
 import {
   goodsCategories,
@@ -92,6 +96,16 @@ function normalizeShipmentPhone(phone: string) {
   }
 
   return compact;
+}
+
+function addressDraftFromPickup(address: MerchantPickupAddress): AddressDraft {
+  return {
+    contactName: address.contactName,
+    contactPhone: normalizeShipmentPhone(address.contactPhone),
+    addressLine: address.addressLine,
+    provinceCode: address.provinceCode,
+    wardCode: address.wardCode,
+  };
 }
 
 function addressDraftFromSaved(address: UserAddress): AddressDraft {
@@ -244,6 +258,123 @@ function SavedAddressPicker({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PickupAddressFields({
+  addresses,
+  selectedId,
+  provinces,
+  isLoading,
+  loadError,
+  loadErrorCode,
+  onSelect,
+}: {
+  addresses: MerchantPickupAddress[];
+  selectedId: string | null;
+  provinces: Province[];
+  isLoading: boolean;
+  loadError: string | null;
+  loadErrorCode: string | null;
+  onSelect: (address: MerchantPickupAddress) => void;
+}) {
+  const selected = addresses.find((address) => address.id === selectedId) ?? null;
+  const provinceNames = Object.fromEntries(
+    provinces.map((province) => [province.code, province.fullName]),
+  );
+
+  return (
+    <fieldset className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
+      <legend className="sr-only">Điểm lấy hàng Merchant</legend>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <TruckIcon className="size-5" />
+          </span>
+          <div>
+            <h2 className="font-heading text-lg font-black">Người gửi · Điểm lấy hàng</h2>
+            <p className="text-xs text-muted-foreground">Lấy từ địa chỉ vận hành của Merchant</p>
+          </div>
+        </div>
+        <Link
+          href="/account/addresses#merchant-pickup-addresses"
+          className="text-sm font-bold text-primary underline-offset-4 hover:underline"
+        >
+          Quản lý điểm lấy hàng
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="flex min-h-32 items-center justify-center rounded-2xl border border-dashed">
+          <LoaderCircleIcon className="size-6 animate-spin text-primary" />
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex items-start gap-3">
+            <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
+            <div>
+              <p>{loadError}</p>
+              <Link
+                href={loadErrorCode === "MERCHANT_REQUIRED" ? "/merchant/onboarding" : "/account/addresses#merchant-pickup-addresses"}
+                className="mt-2 inline-block font-bold underline underline-offset-4"
+              >
+                {loadErrorCode === "MERCHANT_REQUIRED" ? "Xem trạng thái Merchant" : "Mở phần điểm lấy hàng"}
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : addresses.length === 0 ? (
+        <div className="rounded-2xl border border-dashed p-5 text-center">
+          <MapPinIcon className="mx-auto size-8 text-muted-foreground" />
+          <p className="mt-3 font-black">Chưa có điểm lấy hàng Merchant</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Tạo ít nhất một điểm lấy hàng trước khi tính cước và tạo vận đơn.
+          </p>
+          <Button asChild className="mt-4">
+            <Link href="/account/addresses#merchant-pickup-addresses">Thiết lập điểm lấy hàng</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="merchant-pickup-address">Điểm lấy hàng</Label>
+            <select
+              id="merchant-pickup-address"
+              className={selectClassName}
+              value={selectedId ?? ""}
+              onChange={(event) => {
+                const next = addresses.find((address) => address.id === event.target.value);
+                if (next) onSelect(next);
+              }}
+            >
+              {addresses.map((address) => (
+                <option key={address.id} value={address.id}>
+                  {address.name}{address.isDefault ? " · Mặc định" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selected ? (
+            <div className="rounded-2xl border bg-surface-subtle p-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-black">{selected.name}</p>
+                {selected.isDefault ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] font-black text-primary">
+                    <StarIcon className="size-3" /> Mặc định
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-2 font-semibold">{selected.contactName} · {selected.contactPhone}</p>
+              <p className="mt-1 leading-6 text-muted-foreground">
+                {selected.addressLine}
+                {provinceNames[selected.provinceCode] ? `, ${provinceNames[selected.provinceCode]}` : ""}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -623,6 +754,11 @@ export function CreateShipmentForm() {
   const keys = useRef(new Map<string, string>());
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [savedAddresses, setSavedAddresses] = useState<UserAddress[]>([]);
+  const [pickupAddresses, setPickupAddresses] = useState<MerchantPickupAddress[]>([]);
+  const [selectedPickupId, setSelectedPickupId] = useState<string | null>(null);
+  const [isLoadingPickupAddresses, setIsLoadingPickupAddresses] = useState(true);
+  const [pickupAddressError, setPickupAddressError] = useState<string | null>(null);
+  const [pickupAddressErrorCode, setPickupAddressErrorCode] = useState<string | null>(null);
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
   const [addressBookError, setAddressBookError] = useState<string | null>(null);
   const [sender, setSender] = useState<AddressDraft>(emptyAddress);
@@ -681,30 +817,39 @@ export function CreateShipmentForm() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     void getMerchantPickupAddresses()
       .then((addresses) => {
-        const pickup =
-          addresses.find((address) => address.isDefault) ?? addresses[0];
-
-        if (!pickup) {
-          return;
-        }
-
-        setSender((current) => {
-          const userAlreadyEnteredSender = Object.values(current).some(Boolean);
-
-          return userAlreadyEnteredSender
-            ? current
-            : {
-                contactName: pickup.contactName,
-                contactPhone: pickup.contactPhone,
-                addressLine: pickup.addressLine,
-                provinceCode: pickup.provinceCode,
-                wardCode: pickup.wardCode,
-              };
-        });
+        if (cancelled) return;
+        const pickup = addresses.find((address) => address.isDefault) ?? addresses[0] ?? null;
+        setPickupAddresses(addresses);
+        setPickupAddressError(null);
+        setPickupAddressErrorCode(null);
+        setSelectedPickupId(pickup?.id ?? null);
+        setSender(pickup ? addressDraftFromPickup(pickup) : emptyAddress);
       })
-      .catch(() => undefined);
+      .catch((reason) => {
+        if (cancelled) return;
+        setPickupAddresses([]);
+        setSelectedPickupId(null);
+        setSender(emptyAddress);
+        setPickupAddressError(
+          reason instanceof PickupAddressRequestError
+            ? reason.message
+            : "Không thể tải điểm lấy hàng Merchant.",
+        );
+        setPickupAddressErrorCode(
+          reason instanceof PickupAddressRequestError ? reason.code : "PICKUP_ADDRESS_FAILED",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingPickupAddresses(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -732,6 +877,12 @@ export function CreateShipmentForm() {
   }
 
   function validate() {
+    if (isLoadingPickupAddresses) {
+      return "Đang tải điểm lấy hàng Merchant. Vui lòng chờ một chút.";
+    }
+    if (!selectedPickupId || !pickupAddresses.some((address) => address.id === selectedPickupId)) {
+      return "Bạn cần thiết lập một điểm lấy hàng Merchant trước khi tạo vận đơn.";
+    }
     if (!validAddress(sender) || !validAddress(recipient)) {
       return "Vui lòng nhập đầy đủ địa chỉ và số điện thoại Việt Nam 10 chữ số.";
     }
@@ -760,7 +911,7 @@ export function CreateShipmentForm() {
     const message = validate();
     if (message) {
       setError(message);
-      setErrorCode("INVALID_FORM");
+      setErrorCode(!selectedPickupId ? "PICKUP_ADDRESS_REQUIRED" : "INVALID_FORM");
       return;
     }
 
@@ -813,6 +964,7 @@ export function CreateShipmentForm() {
     const message = validate();
     if (message) {
       setError(message);
+      setErrorCode(!selectedPickupId ? "PICKUP_ADDRESS_REQUIRED" : "INVALID_FORM");
       return;
     }
     if (!quoteUsable || !selectedOption) {
@@ -866,15 +1018,19 @@ export function CreateShipmentForm() {
   return (
     <form onSubmit={handleQuote} className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        <AddressFields
-          title="Người gửi"
-          tone="primary"
-          value={sender}
+        <PickupAddressFields
+          addresses={pickupAddresses}
+          selectedId={selectedPickupId}
           provinces={provinces}
-          savedAddresses={savedAddresses}
-          isLoadingAddresses={isLoadingAddresses}
-          addressBookError={addressBookError}
-          onChange={setSender}
+          isLoading={isLoadingPickupAddresses}
+          loadError={pickupAddressError}
+          loadErrorCode={pickupAddressErrorCode}
+          onSelect={(address) => {
+            setSelectedPickupId(address.id);
+            setSender(addressDraftFromPickup(address));
+            setError(null);
+            setErrorCode(null);
+          }}
         />
         <AddressFields
           title="Người nhận"
@@ -964,6 +1120,11 @@ export function CreateShipmentForm() {
                 Xem trạng thái đăng ký Merchant
               </Link>
             ) : null}
+            {errorCode === "PICKUP_ADDRESS_REQUIRED" ? (
+              <Link href="/account/addresses#merchant-pickup-addresses" className="mt-2 inline-block font-bold underline underline-offset-4">
+                Thiết lập điểm lấy hàng
+              </Link>
+            ) : null}
             {errorCode === "UNAUTHENTICATED" ? (
               <Link href="/login" className="mt-2 inline-block font-bold underline underline-offset-4">
                 Đăng nhập để tiếp tục
@@ -974,7 +1135,7 @@ export function CreateShipmentForm() {
       ) : null}
 
       <div className="flex justify-end">
-        <Button type="submit" size="lg" className="h-12 px-7" disabled={isQuoting || creatingQuoteId !== null}>
+        <Button type="submit" size="lg" className="h-12 px-7" disabled={isQuoting || creatingQuoteId !== null || isLoadingPickupAddresses || pickupAddresses.length === 0}>
           {isQuoting ? <LoaderCircleIcon className="animate-spin" /> : <ReceiptTextIcon />}
           {quote && (!quoteMatchesForm || quoteExpired)
             ? "Tính lại cước"

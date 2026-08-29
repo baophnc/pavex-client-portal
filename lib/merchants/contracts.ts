@@ -27,6 +27,16 @@ export type MerchantProfileInput = {
   taxCode: string | null;
 };
 
+export type MerchantPickupAddressInput = {
+  name: string;
+  contactName: string;
+  contactPhone: string;
+  addressLine: string;
+  provinceCode: string;
+  wardCode: string;
+  isDefault: boolean;
+};
+
 export type MerchantPickupAddress = {
   id: string;
   name: string;
@@ -167,7 +177,7 @@ export function parseMerchantProfile(value: unknown): MerchantProfile | null {
   };
 }
 
-function parseMerchantPickupAddress(
+export function parseMerchantPickupAddress(
   value: unknown,
 ): MerchantPickupAddress | null {
   if (
@@ -198,6 +208,60 @@ function parseMerchantPickupAddress(
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };
+}
+
+
+export function parseMerchantPickupAddressInput(
+  value: unknown,
+): MerchantPickupAddressInput | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = typeof value.name === "string" ? value.name.trim() : "";
+  const contactName =
+    typeof value.contactName === "string" ? value.contactName.trim() : "";
+  const contactPhone =
+    typeof value.contactPhone === "string" ? value.contactPhone.trim() : "";
+  const addressLine =
+    typeof value.addressLine === "string" ? value.addressLine.trim() : "";
+  const provinceCode =
+    typeof value.provinceCode === "string" ? value.provinceCode.trim() : "";
+  const wardCode =
+    typeof value.wardCode === "string" ? value.wardCode.trim() : "";
+
+  if (
+    name.length === 0 ||
+    name.length > 100 ||
+    contactName.length === 0 ||
+    contactName.length > 200 ||
+    !/^[0-9+().\s-]{8,30}$/.test(contactPhone) ||
+    addressLine.length === 0 ||
+    addressLine.length > 500 ||
+    provinceCode.length === 0 ||
+    provinceCode.length > 20 ||
+    wardCode.length === 0 ||
+    wardCode.length > 20 ||
+    typeof value.isDefault !== "boolean"
+  ) {
+    return null;
+  }
+
+  return {
+    name,
+    contactName,
+    contactPhone,
+    addressLine,
+    provinceCode,
+    wardCode,
+    isDefault: value.isDefault,
+  };
+}
+
+export function isMerchantPickupAddressId(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
 }
 
 export function parseMerchantPickupAddresses(

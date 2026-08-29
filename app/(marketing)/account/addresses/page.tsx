@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Container } from "@/components/layout/container";
 import { AccountNavigation } from "@/features/account/components/account-nav";
 import { AddressBook } from "@/features/addresses/components/address-book";
+import { PickupAddressBook } from "@/features/merchants/components/pickup-address-book";
 
 export const metadata: Metadata = {
   title: "Sổ địa chỉ",
@@ -20,15 +21,28 @@ export default function AddressesPage() {
               Sổ địa chỉ
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-              Lưu địa chỉ người gửi và người nhận thường dùng để tạo vận đơn nhanh,
-              chính xác hơn.
+              Lưu địa chỉ giao nhận thường dùng. Nếu bạn là Merchant, quản lý
+              điểm lấy hàng vận hành ở khu vực riêng bên dưới.
             </p>
           </div>
         </div>
 
         <AccountNavigation />
 
-        <AddressBook />
+        <section aria-labelledby="personal-addresses-title">
+          <div className="mb-5">
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-primary">Cá nhân</p>
+            <h2 id="personal-addresses-title" className="mt-1 font-heading text-2xl font-black">
+              Địa chỉ thường dùng
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Lưu người nhận và các địa chỉ giao nhận hay dùng. Các địa chỉ này không thay thế điểm lấy hàng Merchant.
+            </p>
+          </div>
+          <AddressBook />
+        </section>
+
+        <PickupAddressBook />
       </Container>
     </section>
   );
