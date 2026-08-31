@@ -29,6 +29,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PricingAmountsSummary, PricingFeeBreakdown } from "@/features/pricing/components/pricing-fee-breakdown";
+import { parseVndAmount, VndMoneyInput } from "@/features/pricing/components/vnd-money-input";
 import { Label } from "@/components/ui/label";
 import {
   AddressRequestError,
@@ -285,7 +287,7 @@ function PickupAddressFields({
 
   return (
     <fieldset className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
-      <legend className="sr-only">Điểm lấy hàng Merchant</legend>
+      <legend className="sr-only">Điểm lấy hàng của đối tác</legend>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -293,7 +295,7 @@ function PickupAddressFields({
           </span>
           <div>
             <h2 className="font-heading text-lg font-black">Người gửi · Điểm lấy hàng</h2>
-            <p className="text-xs text-muted-foreground">Lấy từ địa chỉ vận hành của Merchant</p>
+            <p className="text-xs text-muted-foreground">Lấy từ địa chỉ vận hành của đối tác</p>
           </div>
         </div>
         <Link
@@ -318,7 +320,7 @@ function PickupAddressFields({
                 href={loadErrorCode === "MERCHANT_REQUIRED" ? "/merchant/onboarding" : "/account/addresses#merchant-pickup-addresses"}
                 className="mt-2 inline-block font-bold underline underline-offset-4"
               >
-                {loadErrorCode === "MERCHANT_REQUIRED" ? "Xem trạng thái Merchant" : "Mở phần điểm lấy hàng"}
+                {loadErrorCode === "MERCHANT_REQUIRED" ? "Xem trạng thái đối tác" : "Mở phần điểm lấy hàng"}
               </Link>
             </div>
           </div>
@@ -326,7 +328,7 @@ function PickupAddressFields({
       ) : addresses.length === 0 ? (
         <div className="rounded-2xl border border-dashed p-5 text-center">
           <MapPinIcon className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 font-black">Chưa có điểm lấy hàng Merchant</p>
+          <p className="mt-3 font-black">Chưa có điểm lấy hàng</p>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Tạo ít nhất một điểm lấy hàng trước khi tính cước và tạo vận đơn.
           </p>
@@ -662,8 +664,6 @@ function QuoteOptionCard({
   const express = option.serviceLevel === "Express";
   const Icon = express ? ZapIcon : TruckIcon;
   const serviceLabel = express ? "Nhanh" : "Tiêu chuẩn";
-  const otherFees = option.areaSurcharge + option.codFee + option.insuranceFee;
-
   return (
     <article className={cn(
       "rounded-2xl border bg-background p-5 transition-all",
@@ -696,20 +696,9 @@ function QuoteOptionCard({
         </p>
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-4 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">Cước cơ bản</dt>
-          <dd className="font-bold">{formatCurrency(option.baseFee)}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">Phần cân thêm</dt>
-          <dd className="font-bold">{formatCurrency(option.additionalWeightFee)}</dd>
-        </div>
-        <div className="col-span-2 flex items-center justify-between gap-3">
-          <dt className="text-muted-foreground">Phụ phí khu vực, COD & bảo hiểm</dt>
-          <dd className="font-bold">{formatCurrency(otherFees)}</dd>
-        </div>
-      </dl>
+      <div className="mt-5 border-t pt-4">
+        <PricingFeeBreakdown option={option} />
+      </div>
 
       <Button
         type="button"
@@ -837,7 +826,7 @@ export function CreateShipmentForm() {
         setPickupAddressError(
           reason instanceof PickupAddressRequestError
             ? reason.message
-            : "Không thể tải điểm lấy hàng Merchant.",
+            : "Không thể tải điểm lấy hàng của đối tác.",
         );
         setPickupAddressErrorCode(
           reason instanceof PickupAddressRequestError ? reason.code : "PICKUP_ADDRESS_FAILED",
@@ -865,8 +854,8 @@ export function CreateShipmentForm() {
       originWardCode: sender.wardCode.trim(),
       destinationProvinceCode: recipient.provinceCode.trim(),
       destinationWardCode: recipient.wardCode.trim(),
-      codAmount: Number(codAmount),
-      declaredValue: Number(declaredValue),
+      codAmount: parseVndAmount(codAmount),
+      declaredValue: parseVndAmount(declaredValue),
       parcels: parcels.map(({ weightKg, lengthCm, widthCm, heightCm }) => ({
         weightKg: Number(weightKg),
         lengthCm: Number(lengthCm),
@@ -878,10 +867,10 @@ export function CreateShipmentForm() {
 
   function validate() {
     if (isLoadingPickupAddresses) {
-      return "Đang tải điểm lấy hàng Merchant. Vui lòng chờ một chút.";
+      return "Đang tải điểm lấy hàng. Vui lòng chờ một chút.";
     }
     if (!selectedPickupId || !pickupAddresses.some((address) => address.id === selectedPickupId)) {
-      return "Bạn cần thiết lập một điểm lấy hàng Merchant trước khi tạo vận đơn.";
+      return "Bạn cần thiết lập một điểm lấy hàng trước khi tạo vận đơn.";
     }
     if (!validAddress(sender) || !validAddress(recipient)) {
       return "Vui lòng nhập đầy đủ địa chỉ và số điện thoại Việt Nam 10 chữ số.";
@@ -898,10 +887,10 @@ export function CreateShipmentForm() {
         !parsePositive(parcel.heightCm)
       ) return "Cân nặng và kích thước của từng kiện phải lớn hơn 0.";
     }
-    const cod = Number(codAmount);
-    const declared = Number(declaredValue);
+    const cod = parseVndAmount(codAmount);
+    const declared = parseVndAmount(declaredValue);
     if (!Number.isFinite(cod) || cod < 0 || !Number.isFinite(declared) || declared < 0) {
-      return "COD và giá trị khai báo phải là số không âm.";
+      return "Tiền thu hộ và giá trị khai báo phải là số nguyên không âm.";
     }
     return null;
   }
@@ -931,8 +920,8 @@ export function CreateShipmentForm() {
         destinationProvinceCode: recipient.provinceCode,
         destinationWardCode: recipient.wardCode,
         parcels: metrics,
-        codAmount: Number(codAmount),
-        declaredValue: Number(declaredValue),
+        codAmount: parseVndAmount(codAmount),
+        declaredValue: parseVndAmount(declaredValue),
       });
       setQuote(result);
       setQuotedFingerprint(pricingSnapshot());
@@ -968,7 +957,7 @@ export function CreateShipmentForm() {
       return;
     }
     if (!quoteUsable || !selectedOption) {
-      setError("Báo giá không còn phù hợp với thông tin hiện tại. Vui lòng tính cước lại và chọn dịch vụ.");
+      setError("Mức giá không còn phù hợp với thông tin hiện tại. Vui lòng tính cước lại và chọn dịch vụ.");
       setErrorCode("QUOTE_REFRESH_REQUIRED");
       return;
     }
@@ -1084,14 +1073,29 @@ export function CreateShipmentForm() {
           <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <ReceiptTextIcon className="size-5" />
           </span>
-          <h2 className="font-heading text-lg font-black">Thanh toán & ghi chú</h2>
+          <div>
+            <h2 className="font-heading text-lg font-black">Thu hộ, cước & ghi chú</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tiền thu hộ là khoản thu từ người nhận; phí dịch vụ thu hộ sẽ được tính riêng trong chi tiết cước.
+            </p>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Thu hộ COD (₫)" id="cod-amount">
-            <Input id="cod-amount" type="number" min="0" step="1000" value={codAmount} className="h-11" onChange={(event) => setCodAmount(event.target.value)} />
+          <Field label="Số tiền cần thu hộ" id="cod-amount">
+            <VndMoneyInput
+              id="cod-amount"
+              value={codAmount}
+              className="h-11"
+              onValueChange={setCodAmount}
+            />
           </Field>
-          <Field label="Giá trị khai báo (₫)" id="declared-value">
-            <Input id="declared-value" type="number" min="0" step="1000" value={declaredValue} className="h-11" onChange={(event) => setDeclaredValue(event.target.value)} />
+          <Field label="Giá trị khai báo" id="declared-value">
+            <VndMoneyInput
+              id="declared-value"
+              value={declaredValue}
+              className="h-11"
+              onValueChange={setDeclaredValue}
+            />
           </Field>
           <Field label="Người trả cước" id="fee-payer">
             <select id="fee-payer" className={selectClassName} value={shippingFeePayer} onChange={(event) => setShippingFeePayer(event.target.value as ShippingFeePayer)}>
@@ -1099,7 +1103,7 @@ export function CreateShipmentForm() {
               <option value="RECIPIENT">Người nhận</option>
             </select>
           </Field>
-          <Field label="Mã đơn phía Merchant" id="merchant-reference">
+          <Field label="Mã đơn của đối tác" id="merchant-reference">
             <Input id="merchant-reference" value={merchantReference} maxLength={100} className="h-11" placeholder="Không bắt buộc" onChange={(event) => setMerchantReference(event.target.value)} />
           </Field>
           <div className="sm:col-span-2 lg:col-span-4">
@@ -1117,7 +1121,7 @@ export function CreateShipmentForm() {
             <p>{error}</p>
             {errorCode === "MERCHANT_REQUIRED" ? (
               <Link href="/merchant/onboarding" className="mt-2 inline-block font-bold underline underline-offset-4">
-                Xem trạng thái đăng ký Merchant
+                Xem trạng thái đăng ký đối tác
               </Link>
             ) : null}
             {errorCode === "PICKUP_ADDRESS_REQUIRED" ? (
@@ -1151,18 +1155,18 @@ export function CreateShipmentForm() {
                 Chọn dịch vụ vận chuyển
               </p>
               <h2 className="mt-2 font-heading text-2xl font-black">
-                Báo giá cho {quote.parcelCount} kiện
+                Kết quả tính cước cho {quote.parcelCount} kiện
               </h2>
             </div>
             <div className="text-right text-xs text-muted-foreground">
-              <p>Phiên bản giá {quote.rateVersion}</p>
+              <p>Mức giá được giữ tạm thời</p>
               <p className={cn(
                 "mt-1 font-bold",
                 quoteExpired ? "text-destructive" : "text-foreground",
               )}>
                 {quoteMatchesForm
                   ? quoteExpired
-                    ? "Báo giá đã hết hạn"
+                    ? "Mức giá đã hết hiệu lực"
                     : `Hiệu lực còn ${formatQuoteCountdown(quote.expiresAt, now)}`
                   : "Thông tin đã thay đổi"}
               </p>
@@ -1172,9 +1176,9 @@ export function CreateShipmentForm() {
           {!quoteMatchesForm ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
               <div>
-                <p className="font-black">Báo giá này không còn khớp với đơn hàng.</p>
+                <p className="font-black">Mức giá này không còn khớp với đơn hàng.</p>
                 <p className="mt-1 text-muted-foreground">
-                  Bạn đã đổi địa điểm, cân nặng, kích thước, COD hoặc giá trị khai báo. Hãy tính lại cước trước khi chọn dịch vụ.
+                  Bạn đã đổi địa điểm, cân nặng, kích thước, tiền thu hộ hoặc giá trị khai báo. Hãy tính lại cước trước khi chọn dịch vụ.
                 </p>
               </div>
               <Button type="submit" variant="outline" disabled={isQuoting}>
@@ -1185,9 +1189,9 @@ export function CreateShipmentForm() {
           ) : quoteExpired ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
               <div>
-                <p className="font-black text-destructive">Báo giá đã hết hạn.</p>
+                <p className="font-black text-destructive">Mức giá đã hết hiệu lực.</p>
                 <p className="mt-1 text-muted-foreground">
-                  Giá và khả năng phục vụ có thể đã thay đổi. Hãy lấy báo giá mới trước khi tiếp tục.
+                  Giá và khả năng phục vụ có thể đã thay đổi. Hãy tính lại cước trước khi tiếp tục.
                 </p>
               </div>
               <Button type="submit" variant="outline" disabled={isQuoting}>
@@ -1196,6 +1200,13 @@ export function CreateShipmentForm() {
               </Button>
             </div>
           ) : null}
+
+          <div className="mt-5">
+            <PricingAmountsSummary
+              codAmount={parseVndAmount(codAmount)}
+              declaredValue={parseVndAmount(declaredValue)}
+            />
+          </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             {quote.options.map((option) => (
@@ -1226,12 +1237,12 @@ export function CreateShipmentForm() {
                         Pavex {selectedOption.serviceLevel === "Express" ? "Nhanh" : "Tiêu chuẩn"} · {formatCurrency(selectedOption.total)}
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Dự kiến {selectedOption.estimatedMinDays}–{selectedOption.estimatedMaxDays} ngày · báo giá còn {formatQuoteCountdown(quote.expiresAt, now)}
+                        Dự kiến {selectedOption.estimatedMinDays}–{selectedOption.estimatedMaxDays} ngày · mức giá còn hiệu lực {formatQuoteCountdown(quote.expiresAt, now)}
                       </p>
                     </>
                   ) : (
                     <p className="mt-2 text-sm font-semibold text-muted-foreground">
-                      Chọn Tiêu chuẩn hoặc Nhanh ở phía trên để giữ báo giá cho bước xác nhận.
+                      Chọn Tiêu chuẩn hoặc Nhanh ở phía trên để giữ mức giá cho bước xác nhận.
                     </p>
                   )}
                 </div>
@@ -1252,6 +1263,15 @@ export function CreateShipmentForm() {
                 </Button>
               </div>
 
+              {selectedOption ? (
+                <div className="mt-4 border-t pt-4">
+                  <PricingAmountsSummary
+                    codAmount={parseVndAmount(codAmount)}
+                    declaredValue={parseVndAmount(declaredValue)}
+                    option={selectedOption}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
         </section>

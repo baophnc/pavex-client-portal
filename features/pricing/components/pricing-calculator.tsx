@@ -26,6 +26,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PricingAmountsSummary, PricingFeeBreakdown, formatVnd } from "@/features/pricing/components/pricing-fee-breakdown";
+import { parseVndAmount, VndMoneyInput } from "@/features/pricing/components/vnd-money-input";
 import { Label } from "@/components/ui/label";
 import {
   AddressRequestError,
@@ -88,12 +90,6 @@ function createParcel(id: string): ParcelDraft {
 const selectClassName =
   "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
 
-const currencyFormatter = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 2,
 });
@@ -137,12 +133,12 @@ function validate(
     fields.destinationWardCode = "Chọn phường/xã nhận.";
   }
 
-  const cod = parseNumber(values.codAmount);
+  const cod = parseVndAmount(values.codAmount);
   if (!(cod >= 0 && Number.isSafeInteger(cod))) {
     fields.codAmount = "Tiền thu hộ phải là số nguyên không âm.";
   }
 
-  const declaredValue = parseNumber(values.declaredValue);
+  const declaredValue = parseVndAmount(values.declaredValue);
   if (!(declaredValue >= 0 && Number.isSafeInteger(declaredValue))) {
     fields.declaredValue = "Giá trị hàng phải là số nguyên không âm.";
   }
@@ -282,15 +278,6 @@ function LocationFields({
   );
 }
 
-function FeeRow({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between gap-4 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-bold tabular-nums">{currencyFormatter.format(value)}</dd>
-    </div>
-  );
-}
-
 function QuoteOptionCard({ option, expired }: { option: PricingOption; expired: boolean }) {
   const isExpress = option.serviceLevel === "Express";
   const Icon = isExpress ? ZapIcon : TruckIcon;
@@ -336,7 +323,7 @@ function QuoteOptionCard({ option, expired }: { option: PricingOption; expired: 
         <div>
           <p className="text-xs font-semibold text-muted-foreground">Tổng cước</p>
           <p className="mt-1 font-heading text-2xl font-black tracking-tight text-primary tabular-nums">
-            {currencyFormatter.format(option.total)}
+            {formatVnd(option.total)}
           </p>
         </div>
         <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-bold">
@@ -347,13 +334,9 @@ function QuoteOptionCard({ option, expired }: { option: PricingOption; expired: 
         </div>
       </div>
 
-      <dl className="mt-5 grid gap-2.5">
-        <FeeRow label="Cước cơ bản" value={option.baseFee} />
-        <FeeRow label="Phần cân thêm" value={option.additionalWeightFee} />
-        <FeeRow label="Phụ phí khu vực" value={option.areaSurcharge} />
-        <FeeRow label="Phí thu hộ COD" value={option.codFee} />
-        <FeeRow label="Phí bảo hiểm" value={option.insuranceFee} />
-      </dl>
+      <div className="mt-5">
+        <PricingFeeBreakdown option={option} />
+      </div>
     </article>
   );
 }
@@ -387,10 +370,14 @@ function QuoteExpiry({ expiresAt }: { expiresAt: string }) {
 function QuoteResult({
   quote,
   routeLabel,
+  codAmount,
+  declaredValue,
   onRequote,
 }: {
   quote: PricingQuote;
   routeLabel: string;
+  codAmount: number;
+  declaredValue: number;
   onRequote: () => void;
 }) {
   const expiresAtMs = new Date(quote.expiresAt).getTime();
@@ -433,7 +420,7 @@ function QuoteResult({
                 expired ? "text-destructive" : "text-emerald-700",
               )}
             >
-              {expired ? "Báo giá đã hết hạn" : "Đã tính cước"}
+              {expired ? "Kết quả đã hết hiệu lực" : "Đã tính cước"}
             </p>
             <h2 className="mt-1 font-heading text-xl font-black">
               {routeLabel || "Chọn dịch vụ phù hợp"}
@@ -445,7 +432,7 @@ function QuoteResult({
         </div>
 
         <div className="rounded-xl bg-muted/70 px-4 py-3 text-sm">
-          <p className="text-xs text-muted-foreground">Hiệu lực báo giá</p>
+          <p className="text-xs text-muted-foreground">Hiệu lực mức giá</p>
           <p className="mt-0.5">
             <QuoteExpiry expiresAt={quote.expiresAt} />
           </p>
@@ -479,6 +466,13 @@ function QuoteResult({
         </div>
       </div>
 
+      <div className="mt-5">
+        <PricingAmountsSummary
+          codAmount={codAmount}
+          declaredValue={declaredValue}
+        />
+      </div>
+
       <div className="mt-5 grid gap-4 xl:grid-cols-2">
         {quote.options.map((option) => (
           <QuoteOptionCard
@@ -493,12 +487,11 @@ function QuoteResult({
         <div className="flex items-start gap-2">
           <InfoIcon className="mt-0.5 size-4 shrink-0" />
           <p>
-            Báo giá dùng bảng giá <strong className="text-foreground">{quote.rateVersion}</strong>{" "}
-            và có hiệu lực đến{" "}
+            Mức giá này có hiệu lực đến{" "}
             <strong className="text-foreground">
               {dateTimeFormatter.format(new Date(quote.expiresAt))}
             </strong>
-            . Tổng cước là tổng các khoản được liệt kê trên từng dịch vụ; hệ thống không tự cộng thêm khoản phí không xuất hiện trong chi tiết này.
+            . Tổng cước là tổng các khoản phí được liệt kê. Tiền thu hộ là khoản thu từ người nhận và không được cộng trực tiếp vào cước vận chuyển.
           </p>
         </div>
       </div>
@@ -804,7 +797,7 @@ export function PricingCalculator() {
     }
 
     if (parcels.length < 1 || parcels.length > 20) {
-      setFormError("Mỗi báo giá cần từ 1 đến 20 kiện hàng.");
+      setFormError("Mỗi lần tính cước cần từ 1 đến 20 kiện hàng.");
       setQuote(null);
       return;
     }
@@ -828,8 +821,8 @@ export function PricingCalculator() {
         destinationProvinceCode: values.destinationProvinceCode,
         destinationWardCode: values.destinationWardCode,
         parcels: parcelPayload,
-        codAmount: parseNumber(values.codAmount),
-        declaredValue: parseNumber(values.declaredValue),
+        codAmount: parseVndAmount(values.codAmount),
+        declaredValue: parseVndAmount(values.declaredValue),
       });
       setQuote(nextQuote);
     } catch (error) {
@@ -858,9 +851,9 @@ export function PricingCalculator() {
             <CalculatorIcon className="size-5" />
           </span>
           <div>
-            <h2 className="font-heading text-xl font-black">Thông tin báo giá</h2>
+            <h2 className="font-heading text-xl font-black">Thông tin tính cước</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Chọn nơi gửi, nơi nhận và khai báo từng kiện để nhận giá Tiêu chuẩn và Nhanh từ backend Pricing.
+              Chọn nơi gửi, nơi nhận và khai báo từng kiện để hệ thống Pavex tính cước Tiêu chuẩn và Nhanh.
             </p>
           </div>
         </div>
@@ -955,42 +948,32 @@ export function PricingCalculator() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
-              <Label htmlFor="quote-cod">Tiền thu hộ COD (đ)</Label>
-              <Input
+              <Label htmlFor="quote-cod">Số tiền cần thu hộ</Label>
+              <VndMoneyInput
                 id="quote-cod"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1000"
                 value={values.codAmount}
                 disabled={disabled}
+                invalid={Boolean(fieldErrors.codAmount)}
                 className="h-11 rounded-xl px-3.5"
-                aria-invalid={fieldErrors.codAmount ? true : undefined}
-                onChange={(event) => updateValue("codAmount", event.target.value)}
+                onValueChange={(value) => updateValue("codAmount", value)}
               />
               <FieldError message={fieldErrors.codAmount} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="quote-declared-value">Giá trị hàng hoá (đ)</Label>
-              <Input
+              <Label htmlFor="quote-declared-value">Giá trị khai báo</Label>
+              <VndMoneyInput
                 id="quote-declared-value"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1000"
                 value={values.declaredValue}
                 disabled={disabled}
+                invalid={Boolean(fieldErrors.declaredValue)}
                 className="h-11 rounded-xl px-3.5"
-                aria-invalid={fieldErrors.declaredValue ? true : undefined}
-                onChange={(event) =>
-                  updateValue("declaredValue", event.target.value)
-                }
+                onValueChange={(value) => updateValue("declaredValue", value)}
               />
               <FieldError message={fieldErrors.declaredValue} />
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Giới hạn COD, giá trị khai báo, khối lượng và kích thước được kiểm tra theo bảng giá đang áp dụng trên backend.
+            Tiền thu hộ không phải cước vận chuyển. Hệ thống tính phí dịch vụ thu hộ và phí bảo hiểm riêng theo bảng giá đang áp dụng.
           </p>
         </fieldset>
 
@@ -1014,6 +997,8 @@ export function PricingCalculator() {
           <QuoteResult
             quote={quote}
             routeLabel={currentRouteLabel()}
+            codAmount={parseVndAmount(values.codAmount)}
+            declaredValue={parseVndAmount(values.declaredValue)}
             onRequote={() => setQuote(null)}
           />
         ) : (
@@ -1031,20 +1016,20 @@ export function PricingCalculator() {
                 <TruckIcon className="size-6" />
               </span>
               <p className="mt-8 text-xs font-black tracking-[0.14em] text-primary-foreground/65 uppercase">
-                Báo giá từ hệ thống thật
+                Tính cước theo hệ thống Pavex
               </p>
               <h2 className="mt-2 max-w-md font-heading text-2xl font-black tracking-tight sm:text-3xl">
                 So sánh giá theo đúng vùng phục vụ và bảng giá đang áp dụng.
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-7 text-primary-foreground/70">
-                Pavex gửi địa điểm và dữ liệu từng kiện tới Pricing Service. Pricing xác định vùng qua Network rồi trả hai phương án Tiêu chuẩn và Nhanh cùng chi tiết từng khoản phí.
+                Pavex đối chiếu địa điểm với vùng phục vụ và bảng giá đang áp dụng, sau đó trả phương án Tiêu chuẩn và Nhanh cùng chi tiết từng khoản phí.
               </p>
 
               <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 {[
                   ["20 kiện", "Hỗ trợ tối đa"],
                   ["2 gói", "Tiêu chuẩn & Nhanh"],
-                  ["Theo rate", "Giới hạn linh hoạt"],
+                  ["Theo bảng giá", "Giới hạn linh hoạt"],
                 ].map(([value, label]) => (
                   <div
                     key={label}

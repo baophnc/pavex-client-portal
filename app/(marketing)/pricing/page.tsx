@@ -24,14 +24,14 @@ import { createPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = createPageMetadata({
   title: "Ước tính cước giao hàng",
   description:
-    "Ước tính cước Pavex theo địa điểm, số kiện, cân nặng, kích thước, dịch vụ và COD; đồng thời hiểu các yếu tố có thể làm cước thay đổi.",
+    "Ước tính cước Pavex theo địa điểm, số kiện, cân nặng, kích thước, dịch vụ và tiền thu hộ; đồng thời hiểu các yếu tố có thể làm cước thay đổi.",
   path: "/pricing",
   keywords: [
     "tính cước giao hàng",
     "báo giá vận chuyển",
-    "phí COD",
+    "phí thu hộ",
     "trọng lượng quy đổi",
-    "Standard Express",
+    "Tiêu chuẩn Nhanh",
   ],
 });
 
@@ -39,7 +39,7 @@ const quoteSteps = [
   {
     title: "Nhập đúng tuyến gửi và nhận",
     description:
-      "Địa chỉ đủ chi tiết giúp hệ thống xác định vùng phục vụ và dữ liệu tuyến dùng cho báo giá.",
+      "Địa chỉ đủ chi tiết giúp hệ thống xác định vùng phục vụ và dữ liệu tuyến dùng để tính cước.",
   },
   {
     title: "Khai báo từng kiện",
@@ -49,14 +49,14 @@ const quoteSteps = [
   {
     title: "So sánh dịch vụ trên cùng dữ liệu",
     description:
-      "Giữ nguyên địa chỉ, kiện hàng và COD khi so sánh Standard với Express để phần chênh lệch có ý nghĩa.",
+      "Giữ nguyên địa chỉ, kiện hàng và tiền thu hộ khi so sánh Tiêu chuẩn với Nhanh để phần chênh lệch có ý nghĩa.",
   },
 ] as const;
 
 const faqs = [
   [
-    "Vì sao cước thực tế có thể khác báo giá ban đầu?",
-    "Báo giá dựa trên dữ liệu bạn khai báo tại thời điểm yêu cầu. Nếu cân đo, địa chỉ, dịch vụ hoặc điều kiện liên quan khác dữ liệu ban đầu, cước có thể cần được điều chỉnh.",
+    "Vì sao cước thực tế có thể khác mức ước tính ban đầu?",
+    "Mức cước được tính từ dữ liệu bạn khai báo tại thời điểm yêu cầu. Nếu cân đo, địa chỉ, dịch vụ hoặc điều kiện liên quan thay đổi, cước có thể cần được tính lại.",
   ],
   [
     "Nên cân kiện trước hay sau khi đóng gói?",
@@ -64,15 +64,15 @@ const faqs = [
   ],
   [
     "Một vận đơn nhiều kiện có cần nhập từng kiện không?",
-    "Có. Mỗi kiện vật lý nên có cân nặng và kích thước riêng để báo giá phản ánh đúng dữ liệu thực tế hơn.",
+    "Có. Mỗi kiện vật lý nên có cân nặng và kích thước riêng để kết quả tính cước phản ánh đúng dữ liệu thực tế hơn.",
   ],
   [
-    "COD có giống giá trị hàng hóa không?",
-    "Không. COD là khoản thu hộ từ người nhận; giá trị hàng hóa là dữ liệu mô tả giá trị của nội dung gửi và có mục đích khác.",
+    "Tiền thu hộ có giống giá trị hàng hóa không?",
+    "Không. Tiền thu hộ là khoản Pavex thu từ người nhận; giá trị khai báo dùng cho chính sách giá trị hàng hóa và bảo hiểm.",
   ],
   [
-    "Standard hay Express luôn rẻ hơn?",
-    "Không nên kết luận từ tên dịch vụ. Hãy nhập cùng một bộ dữ liệu vào công cụ báo giá và so sánh kết quả tại thời điểm tạo yêu cầu.",
+    "Tiêu chuẩn hay Nhanh luôn rẻ hơn?",
+    "Không nên kết luận từ tên dịch vụ. Hãy nhập cùng một bộ dữ liệu vào công cụ tính cước và so sánh kết quả tại thời điểm tạo yêu cầu.",
   ],
 ] as const;
 
@@ -93,13 +93,13 @@ export default function PricingPage() {
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-primary/12 bg-background/80 px-3 py-1.5 text-xs font-bold tracking-[0.12em] text-primary uppercase shadow-sm">
               <span className="size-1.5 rounded-full bg-brand-accent" />
-              Công cụ báo giá Pavex
+              Công cụ tính cước Pavex
             </p>
             <h1 className="mt-5 font-heading text-4xl font-black tracking-[-0.045em] text-balance sm:text-5xl">
               Biết trước chi phí. Hiểu vì sao có con số đó.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-              Nhập địa chỉ và dữ liệu từng kiện để so sánh dịch vụ. Bên dưới công cụ là hướng dẫn đọc báo giá, chuẩn bị số đo và kiểm tra các yếu tố thường làm cước thay đổi.
+              Nhập địa chỉ và dữ liệu từng kiện để so sánh dịch vụ. Bên dưới công cụ là hướng dẫn đọc chi tiết cước, chuẩn bị số đo và kiểm tra các yếu tố thường làm cước thay đổi.
             </p>
           </div>
         </Container>
@@ -116,7 +116,7 @@ export default function PricingPage() {
       <ContentSection
         eyebrow="Cước được hình thành từ dữ liệu"
         title="Bốn nhóm thông tin nên kiểm tra trước khi so sánh giá"
-        description="Một báo giá đáng tin cậy bắt đầu từ dữ liệu đầu vào đáng tin cậy. Nếu thay đổi một yếu tố, hãy xem lại toàn bộ kết quả thay vì chỉ nhìn tổng tiền cũ."
+        description="Một kết quả tính cước đáng tin cậy bắt đầu từ dữ liệu đầu vào chính xác. Nếu thay đổi một yếu tố, hãy xem lại toàn bộ kết quả thay vì chỉ nhìn tổng tiền cũ."
       >
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <InfoCard
@@ -132,26 +132,26 @@ export default function PricingPage() {
           <InfoCard
             icon={TimerIcon}
             title="Loại dịch vụ"
-            description="So sánh Standard và Express trên cùng dữ liệu để biết phần chênh lệch đến từ mức ưu tiên thời gian."
+            description="So sánh Tiêu chuẩn và Nhanh trên cùng dữ liệu để biết phần chênh lệch đến từ mức ưu tiên thời gian."
           />
           <InfoCard
             icon={BadgeDollarSignIcon}
-            title="COD và dữ liệu bổ sung"
-            description="Nhập khoản thu hộ và các thông tin cần thiết trước khi xác nhận để chi tiết báo giá phản ánh đúng yêu cầu."
+            title="Thu hộ và giá trị khai báo"
+            description="Nhập khoản thu hộ và giá trị khai báo trước khi xác nhận để chi tiết cước phản ánh đúng yêu cầu."
           />
         </div>
       </ContentSection>
 
       <ContentSection
         muted
-        title="Ba bước để có báo giá sát dữ liệu bàn giao hơn"
+        title="Ba bước để có mức cước sát dữ liệu bàn giao hơn"
       >
         <StepList steps={quoteSteps} />
       </ContentSection>
 
       <ContentSection
-        title="Vì sao bao bì cũng ảnh hưởng đến báo giá?"
-        description="Một kiện được báo giá trước khi đóng hộp có thể khác đáng kể với kiện sau khi thêm thùng, vật liệu chèn và lớp bảo vệ."
+        title="Vì sao bao bì cũng ảnh hưởng đến cước?"
+        description="Một kiện được tính cước trước khi đóng hộp có thể khác đáng kể với kiện sau khi thêm thùng, vật liệu chèn và lớp bảo vệ."
       >
         <div className="grid gap-4 md:grid-cols-3">
           <InfoCard
@@ -162,12 +162,12 @@ export default function PricingPage() {
           <InfoCard
             icon={PackageCheckIcon}
             title="Mỗi kiện một bộ số đo"
-            description="Vận đơn nhiều thùng cần dữ liệu riêng cho từng kiện để báo giá và hành trình có thể đối chiếu rõ ràng."
+            description="Vận đơn nhiều thùng cần dữ liệu riêng cho từng kiện để cước và hành trình có thể đối chiếu rõ ràng."
           />
           <InfoCard
             icon={CalculatorIcon}
             title="Kiểm tra trước khi xác nhận"
-            description="Nếu bạn thay hộp, tăng số kiện hoặc điều chỉnh COD, hãy chạy lại báo giá thay vì sử dụng con số cũ."
+            description="Nếu bạn thay hộp, tăng số kiện hoặc điều chỉnh tiền thu hộ, hãy tính lại cước thay vì sử dụng con số cũ."
             tone="accent"
           />
         </div>
@@ -176,12 +176,12 @@ export default function PricingPage() {
             Đọc về trọng lượng quy đổi
           </Link>
           <Link href="/blog/cach-chon-standard-hay-express" className={buttonVariants({ variant: "outline" })}>
-            Standard hay Express?
+            Tiêu chuẩn hay Nhanh?
           </Link>
         </div>
       </ContentSection>
 
-      <ContentSection muted title="Câu hỏi thường gặp về báo giá">
+      <ContentSection muted title="Câu hỏi thường gặp về tính cước">
         <div className="mx-auto max-w-4xl divide-y rounded-2xl border bg-card px-5 sm:px-7">
           {faqs.map(([question, answer]) => (
             <details key={question} className="group py-5">
