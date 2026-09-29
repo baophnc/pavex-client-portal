@@ -292,7 +292,7 @@ export const blogPosts: readonly BlogPost[] = [
       {
         question: "Làm mới trang liên tục có giúp trạng thái cập nhật nhanh hơn không?",
         answer:
-          "Không. Trạng thái chỉ thay đổi khi backend có sự kiện mới được ghi nhận; refresh trình duyệt không tạo thêm mốc hành trình.",
+          "Không. Trạng thái chỉ thay đổi khi hệ thống ghi nhận sự kiện mới của kiện hàng; tải lại trang không tạo thêm mốc hành trình.",
       },
       {
         question: "Có nên tạo lại vận đơn nếu mã cũ chưa cập nhật không?",
