@@ -23,60 +23,38 @@ import {
   createPayOsPayment,
   getMyInvoiceDetail,
 } from "@/features/billing/api/billing";
+import { QrCode } from "@/features/shipments/components/qr-code";
 import type {
   CustomerInvoice,
   InvoicePayment,
-  InvoicePaymentStatus,
-  InvoiceStatus,
 } from "@/lib/billing/contracts";
+import {
+  formatBillingDateTime as formatDateTime,
+  formatVnd as formatCurrency,
+  invoiceStatusLabels,
+  paymentMethodLabel,
+  paymentStatusLabels,
+} from "@/lib/billing/presentation";
 import { cn } from "@/lib/utils";
 
-const invoiceStatusLabels: Record<InvoiceStatus, string> = {
-  Issued: "Chờ thanh toán",
-  PartiallyPaid: "Thanh toán một phần",
-  Paid: "Đã thanh toán",
-  Cancelled: "Đã hủy",
-};
-
-const paymentStatusLabels: Record<InvoicePaymentStatus, string> = {
-  Pending: "Đang chờ",
-  Completed: "Hoàn tất",
-  Cancelled: "Đã hủy",
-  Expired: "Hết hạn",
-};
-
-function formatCurrency(value: number, currency = "VND") {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 function PaymentRow({ payment }: { payment: InvoicePayment }) {
+  const openQr = payment.method === "QR" && payment.status === "PENDING" && payment.qrPayload;
   return (
     <article className="rounded-2xl border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-mono text-sm font-black">{payment.reference}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {payment.method === "Qr" ? `QR${payment.provider ? ` · ${payment.provider}` : ""}` : "Tiền mặt"}
+            {paymentMethodLabel(payment)}
             {` · ${formatDateTime(payment.createdAt)}`}
           </p>
         </div>
         <span className={cn(
           "rounded-full px-2.5 py-1 text-xs font-bold",
-          payment.status === "Completed" && "bg-emerald-500/10 text-emerald-700",
-          payment.status === "Pending" && "bg-primary/10 text-primary",
-          payment.status === "Expired" && "bg-brand-accent/20 text-brand-accent-foreground",
-          payment.status === "Cancelled" && "bg-destructive/10 text-destructive",
+          payment.status === "COMPLETED" && "bg-emerald-500/10 text-emerald-700",
+          payment.status === "PENDING" && "bg-primary/10 text-primary",
+          payment.status === "EXPIRED" && "bg-brand-accent/20 text-brand-accent-foreground",
+          payment.status === "CANCELLED" && "bg-destructive/10 text-destructive",
         )}>
           {paymentStatusLabels[payment.status]}
         </span>
@@ -86,12 +64,21 @@ function PaymentRow({ payment }: { payment: InvoicePayment }) {
           <p className="text-xs text-muted-foreground">Số tiền</p>
           <p className="mt-1 font-black">{formatCurrency(payment.amount)}</p>
         </div>
-        {payment.status === "Pending" && payment.checkoutUrl ? (
+        {payment.status === "PENDING" && payment.checkoutUrl ? (
           <a href={payment.checkoutUrl} className={buttonVariants({ size: "sm" })}>
-            Tiếp tục PayOS <ArrowUpRightIcon />
+            Mở trang thanh toán <ArrowUpRightIcon />
           </a>
         ) : null}
       </div>
+      {openQr ? (
+        <div className="mt-4 flex flex-col items-center gap-2 border-t pt-4 text-center">
+          <QrCode value={openQr} label={`Mã QR thanh toán ${payment.reference}`} />
+          <p className="text-xs text-muted-foreground">
+            Quét bằng ứng dụng ngân hàng
+            {payment.qrExpiresAt ? ` · hết hạn ${formatDateTime(payment.qrExpiresAt)}` : ""}
+          </p>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -102,7 +89,7 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const canPay = account?.user.permissionCodes.includes("billing.invoices.pay-own") ?? false;
   const payable = canPay && invoice.balanceAmount > 0 &&
-    invoice.status !== "Paid" && invoice.status !== "Cancelled";
+    invoice.status !== "PAID" && invoice.status !== "CANCELLED";
 
   async function pay() {
     if (!payable || isPaying) return;
@@ -110,17 +97,17 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
     setPaymentError(null);
     try {
       const payment = await createPayOsPayment(invoice.id);
-      toast.success("Đã tạo yêu cầu thanh toán PayOS");
       if (payment.checkoutUrl) {
         window.location.assign(payment.checkoutUrl);
         return;
       }
-      setPaymentError("PayOS chưa trả về đường dẫn checkout. Vui lòng thử lại.");
+      // No hosted checkout page: the QR code is shown in the payment history below.
+      toast.success("Đã tạo mã QR thanh toán");
       await onReload();
     } catch (reason) {
       setPaymentError(reason instanceof BillingRequestError
         ? reason.message
-        : "Không thể tạo thanh toán PayOS. Vui lòng thử lại.");
+        : "Không thể tạo mã QR thanh toán. Vui lòng thử lại.");
     } finally {
       setIsPaying(false);
     }
@@ -158,15 +145,15 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
                 <CreditCardIcon className="size-5" />
               </span>
               <div>
-                <h2 className="font-heading text-xl font-black">Thanh toán qua PayOS</h2>
+                <h2 className="font-heading text-xl font-black">Thanh toán bằng mã QR</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Thanh toán toàn bộ số dư {formatCurrency(invoice.balanceAmount, invoice.currency)}. Pavex xác nhận tiền bằng webhook/provider status, không dựa vào trang redirect của trình duyệt.
+                  Thanh toán số dư {formatCurrency(invoice.balanceAmount, invoice.currency)}. Hóa đơn chỉ chuyển sang đã thanh toán khi Pavex nhận được tiền từ ngân hàng.
                 </p>
               </div>
             </div>
             <Button type="button" size="lg" disabled={isPaying} onClick={() => void pay()}>
               {isPaying ? <LoaderCircleIcon className="animate-spin" /> : <CreditCardIcon />}
-              Thanh toán PayOS
+              Tạo mã QR thanh toán
             </Button>
           </div>
           {paymentError ? <p role="alert" className="mt-4 text-sm text-destructive">{paymentError}</p> : null}
@@ -180,7 +167,7 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
         </div>
         <div className="mt-5 grid gap-3">
           {invoice.lines.map((line) => (
-            <Link key={line.id} href={`/shipments/${line.shipmentId}`} className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background p-4 transition hover:border-primary/25">
+            <Link key={line.id} href={`/shipments/${line.trackingCode}`} className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background p-4 transition hover:border-primary/25">
               <div>
                 <p className="font-mono text-sm font-black text-primary group-hover:underline">{line.trackingCode}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Dòng #{line.sequence}</p>
@@ -204,6 +191,13 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
           <p className="mt-4 text-sm text-muted-foreground">Chưa có giao dịch thanh toán nào cho hóa đơn này.</p>
         )}
       </section>
+
+      {invoice.status === "CANCELLED" && invoice.cancellationReason ? (
+        <section className="rounded-3xl border border-destructive/20 bg-destructive/5 p-5 sm:p-6">
+          <h2 className="font-heading text-lg font-black">Hóa đơn đã hủy</h2>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">{invoice.cancellationReason}</p>
+        </section>
+      ) : null}
 
       {invoice.note ? (
         <section className="rounded-3xl border bg-card p-5 sm:p-6">

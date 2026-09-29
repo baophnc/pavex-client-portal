@@ -2,10 +2,17 @@ import {
   type CustomerInvoice,
   type InvoiceListItem,
   type InvoiceStatus,
+  type PayoutAccount,
+  type PayoutAccountInput,
   type QrPaymentIntent,
+  type SettlementStatement,
+  type SettlementStatementDetail,
   parseCustomerInvoice,
   parseInvoiceList,
+  parsePayoutAccount,
   parseQrPaymentIntent,
+  parseSettlementStatementDetail,
+  parseSettlementStatements,
 } from "@/lib/billing/contracts";
 
 type ErrorPayload = { error?: { code?: unknown; message?: unknown } };
@@ -88,6 +95,35 @@ export async function createPayOsPayment(invoiceId: string): Promise<QrPaymentIn
   const payment = parseQrPaymentIntent(payload?.payment);
   if (!payment) throw invalidResponse();
   return payment;
+}
+
+export async function listMyStatements(): Promise<SettlementStatement[]> {
+  const payload = record(await request("/api/billing/statements"));
+  const statements = parseSettlementStatements(payload?.statements);
+  if (!statements) throw invalidResponse();
+  return statements;
+}
+
+export async function getMyStatementDetail(statementId: string): Promise<SettlementStatementDetail> {
+  const payload = record(await request(`/api/billing/statements/${encodeURIComponent(statementId)}`));
+  const statement = parseSettlementStatementDetail(payload?.statement);
+  if (!statement) throw invalidResponse();
+  return statement;
+}
+
+export async function getMyPayoutAccount(): Promise<PayoutAccount | null> {
+  const payload = record(await request("/api/billing/payout-account"));
+  if (payload?.account === null) return null;
+  const account = parsePayoutAccount(payload?.account);
+  if (!account) throw invalidResponse();
+  return account;
+}
+
+export async function saveMyPayoutAccount(input: PayoutAccountInput): Promise<PayoutAccount> {
+  const payload = record(await request("/api/billing/payout-account", { method: "PUT", body: JSON.stringify(input) }));
+  const account = parsePayoutAccount(payload?.account);
+  if (!account) throw invalidResponse();
+  return account;
 }
 
 function invalidResponse() {

@@ -20,45 +20,31 @@ import {
   type InvoiceListItem,
   type InvoiceStatus,
 } from "@/lib/billing/contracts";
+import {
+  formatBillingDate as formatDate,
+  formatVnd as formatCurrency,
+  invoiceStatusLabels,
+} from "@/lib/billing/presentation";
 import { cn } from "@/lib/utils";
 
 const statusOptions: Array<{ value: InvoiceStatus | ""; label: string }> = [
   { value: "", label: "Tất cả" },
-  { value: "Issued", label: "Chờ thanh toán" },
-  { value: "PartiallyPaid", label: "Thanh toán một phần" },
-  { value: "Paid", label: "Đã thanh toán" },
-  { value: "Cancelled", label: "Đã hủy" },
+  { value: "ISSUED", label: invoiceStatusLabels.ISSUED },
+  { value: "PARTIALLY_PAID", label: invoiceStatusLabels.PARTIALLY_PAID },
+  { value: "PAID", label: invoiceStatusLabels.PAID },
+  { value: "CANCELLED", label: invoiceStatusLabels.CANCELLED },
 ];
 
-const statusLabels: Record<InvoiceStatus, string> = {
-  Issued: "Chờ thanh toán",
-  PartiallyPaid: "Thanh toán một phần",
-  Paid: "Đã thanh toán",
-  Cancelled: "Đã hủy",
-};
-
-function formatCurrency(value: number, currency = "VND") {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(value));
-}
-
-function StatusBadge({ status }: { status: InvoiceStatus }) {
+export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   return (
     <span className={cn(
       "inline-flex rounded-full px-2.5 py-1 text-xs font-bold",
-      status === "Paid" && "bg-emerald-500/10 text-emerald-700",
-      status === "Cancelled" && "bg-destructive/10 text-destructive",
-      status === "PartiallyPaid" && "bg-brand-accent/20 text-brand-accent-foreground",
-      status === "Issued" && "bg-primary/10 text-primary",
+      status === "PAID" && "bg-emerald-500/10 text-emerald-700",
+      status === "CANCELLED" && "bg-destructive/10 text-destructive",
+      status === "PARTIALLY_PAID" && "bg-brand-accent/20 text-brand-accent-foreground",
+      status === "ISSUED" && "bg-primary/10 text-primary",
     )}>
-      {statusLabels[status]}
+      {invoiceStatusLabels[status]}
     </span>
   );
 }
@@ -73,7 +59,7 @@ function InvoiceCard({ invoice }: { invoice: InvoiceListItem }) {
           </Link>
           <p className="mt-1 text-xs text-muted-foreground">Phát hành {formatDate(invoice.issuedAt)}</p>
         </div>
-        <StatusBadge status={invoice.status} />
+        <InvoiceStatusBadge status={invoice.status} />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-4 border-y py-4 sm:grid-cols-3">
@@ -190,7 +176,7 @@ export function InvoiceList() {
         <div className="mt-8 rounded-3xl border bg-card py-16 text-center">
           <ReceiptTextIcon className="mx-auto size-10 text-muted-foreground" />
           <h2 className="mt-4 font-heading text-xl font-black">Chưa có hóa đơn phù hợp</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Hóa đơn Merchant phát sinh sẽ xuất hiện tại đây để bạn theo dõi và thanh toán.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Mỗi kỳ đối soát, cước vận chuyển chưa được cấn trừ hết bằng tiền thu hộ sẽ thành hóa đơn tại đây.</p>
           <Link href="/shipments" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5" })}>
             <CircleDollarSignIcon /> Xem vận đơn
           </Link>
