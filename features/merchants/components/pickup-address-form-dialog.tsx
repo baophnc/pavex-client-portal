@@ -33,6 +33,11 @@ import type {
   MerchantPickupAddress,
   MerchantPickupAddressInput,
 } from "@/lib/merchants/contracts";
+import {
+  isShipmentPhone,
+  normalizeShipmentPhone,
+  shipmentPhoneRequirement,
+} from "@/lib/shipments/phone";
 
 type Props = {
   open: boolean;
@@ -71,6 +76,16 @@ function valuesFrom(address: MerchantPickupAddress | null) {
     : emptyValues;
 }
 
+// Pickup points saved before the shared phone rule may hold numbers the Shipment API
+// rejects; flag them as soon as the dialog opens so the merchant knows what to fix.
+function initialErrors(address: MerchantPickupAddress | null): FieldErrors {
+  return address && !isShipmentPhone(address.contactPhone)
+    ? {
+        contactPhone: `Số này chưa dùng được để tạo vận đơn. Nhập ${shipmentPhoneRequirement}.`,
+      }
+    : {};
+}
+
 function validate(values: MerchantPickupAddressInput): FieldErrors {
   const errors: FieldErrors = {};
 
@@ -80,8 +95,8 @@ function validate(values: MerchantPickupAddressInput): FieldErrors {
   if (!values.contactName || values.contactName.length > 200) {
     errors.contactName = "Nhập người liên hệ, tối đa 200 ký tự.";
   }
-  if (!/^[0-9+().\s-]{8,30}$/.test(values.contactPhone)) {
-    errors.contactPhone = "Nhập số điện thoại hợp lệ từ 8–30 ký tự.";
+  if (!isShipmentPhone(values.contactPhone)) {
+    errors.contactPhone = `Nhập ${shipmentPhoneRequirement}.`;
   }
   if (!values.addressLine || values.addressLine.length > 500) {
     errors.addressLine = "Nhập địa chỉ chi tiết, tối đa 500 ký tự.";
@@ -103,7 +118,7 @@ export function PickupAddressFormDialog({
   const [wards, setWards] = useState<Ward[]>([]);
   const [loadedProvinceCode, setLoadedProvinceCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>(() => initialErrors(address));
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -155,7 +170,7 @@ export function PickupAddressFormDialog({
       ...values,
       name: values.name.trim(),
       contactName: values.contactName.trim(),
-      contactPhone: values.contactPhone.trim(),
+      contactPhone: normalizeShipmentPhone(values.contactPhone),
       addressLine: values.addressLine.trim(),
     };
     const errors = validate(normalized);
@@ -246,10 +261,19 @@ export function PickupAddressFormDialog({
                   inputMode="tel"
                   value={values.contactPhone}
                   maxLength={30}
+                  placeholder="0912345678"
                   disabled={isSubmitting}
+                  aria-invalid={fieldErrors.contactPhone ? true : undefined}
+                  aria-describedby="pickup-contact-phone-hint"
                   onChange={(event) => update("contactPhone", event.target.value)}
                 />
-                {fieldErrors.contactPhone ? <p className="text-xs text-destructive">{fieldErrors.contactPhone}</p> : null}
+                {fieldErrors.contactPhone ? (
+                  <p id="pickup-contact-phone-hint" className="text-xs text-destructive">{fieldErrors.contactPhone}</p>
+                ) : (
+                  <p id="pickup-contact-phone-hint" className="text-xs text-muted-foreground">
+                    Dùng làm số người gửi trên vận đơn và để bưu tá liên hệ khi lấy hàng.
+                  </p>
+                )}
               </div>
             </div>
 
