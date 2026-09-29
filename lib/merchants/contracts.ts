@@ -1,3 +1,5 @@
+import { isShipmentPhone, normalizeShipmentPhone } from "@/lib/shipments/phone";
+
 export type MerchantStatus =
   | "PendingVerification"
   | "Active"
@@ -235,7 +237,7 @@ export function parseMerchantPickupAddressInput(
     name.length > 100 ||
     contactName.length === 0 ||
     contactName.length > 200 ||
-    !/^[0-9+().\s-]{8,30}$/.test(contactPhone) ||
+    !isShipmentPhone(contactPhone) ||
     addressLine.length === 0 ||
     addressLine.length > 500 ||
     provinceCode.length === 0 ||
@@ -250,7 +252,7 @@ export function parseMerchantPickupAddressInput(
   return {
     name,
     contactName,
-    contactPhone,
+    contactPhone: normalizeShipmentPhone(contactPhone),
     addressLine,
     provinceCode,
     wardCode,

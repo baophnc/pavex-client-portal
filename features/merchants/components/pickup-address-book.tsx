@@ -28,6 +28,7 @@ import {
 } from "@/features/merchants/api/pickup-addresses";
 import type { Province } from "@/lib/addresses/contracts";
 import type { MerchantPickupAddress } from "@/lib/merchants/contracts";
+import { isShipmentPhone } from "@/lib/shipments/phone";
 import { cn } from "@/lib/utils";
 
 import { PickupAddressFormDialog } from "./pickup-address-form-dialog";
@@ -37,6 +38,18 @@ function sortAddresses(addresses: MerchantPickupAddress[]) {
     if (left.isDefault !== right.isDefault) return left.isDefault ? -1 : 1;
     return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
   });
+}
+
+// The shipment form links here with ?editPickup=<id> when a pickup point cannot be
+// used as a sender, so the merchant lands directly in the edit dialog.
+function takeRequestedEditId() {
+  const url = new URL(window.location.href);
+  const id = url.searchParams.get("editPickup");
+  if (!id) return null;
+
+  url.searchParams.delete("editPickup");
+  window.history.replaceState(window.history.state, "", url);
+  return id;
 }
 
 function message(error: unknown) {
@@ -75,6 +88,13 @@ export function PickupAddressBook() {
         if (!cancelled) {
           setAddresses(sortAddresses(pickupItems));
           setLoadError(null);
+
+          const requestedEditId = takeRequestedEditId();
+          const requested = pickupItems.find((item) => item.id === requestedEditId);
+          if (requested) {
+            setEditing(requested);
+            setFormOpen(true);
+          }
         }
       })
       .catch((error) => {
@@ -192,8 +212,8 @@ export function PickupAddressBook() {
           <p className="mt-2 text-sm text-muted-foreground">
             Đăng ký và được duyệt Merchant để thiết lập điểm lấy hàng phục vụ tạo vận đơn.
           </p>
-          <Button asChild className="mt-4">
-            <Link href="/merchant/onboarding">Đăng ký Merchant</Link>
+          <Button render={<Link href="/merchant/onboarding" />} className="mt-4">
+            Đăng ký Merchant
           </Button>
         </div>
       ) : loadError ? (
@@ -253,6 +273,23 @@ export function PickupAddressBook() {
                   <div className="flex gap-3"><PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>{address.contactPhone}</span></div>
                   <div className="flex gap-3"><MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>{address.addressLine}{provinceNames[address.provinceCode] ? `, ${provinceNames[address.provinceCode]}` : ""}</span></div>
                 </dl>
+
+                {!isShipmentPhone(address.contactPhone) ? (
+                  <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5">
+                    <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <p>
+                      Số điện thoại này chưa dùng được để tạo vận đơn.{" "}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="font-bold underline underline-offset-4"
+                        onClick={() => openEdit(address)}
+                      >
+                        Cập nhật ngay
+                      </button>
+                    </p>
+                  </div>
+                ) : null}
 
                 <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
                   {!address.isDefault ? (
