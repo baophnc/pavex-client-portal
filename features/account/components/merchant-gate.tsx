@@ -94,7 +94,7 @@ export function MerchantAccessGate({ children }: { children: ReactNode }) {
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
           {hasApplication
             ? "Theo dõi trạng thái hồ sơ và hoàn tất các yêu cầu xác minh trước khi quản lý vận đơn."
-            : "Đăng ký hồ sơ đối tác trên chính tài khoản Customer. Sau khi được duyệt, backend sẽ cấp quyền tạo và quản lý vận đơn."}
+            : "Đăng ký hồ sơ đối tác ngay trên tài khoản hiện tại. Sau khi được duyệt, bạn có thể tạo và quản lý vận đơn."}
         </p>
         <Link
           href="/merchant/onboarding"
