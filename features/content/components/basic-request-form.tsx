@@ -1,8 +1,7 @@
 "use client";
 
-import { CheckCircle2Icon, SendIcon } from "lucide-react";
+import { AlertCircleIcon, CheckCircle2Icon, LoaderCircleIcon, SendIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +86,30 @@ const formContent: Record<
   },
 };
 
+const receiptLabels: Record<RequestFormKind, string> = {
+  contact: "yêu cầu liên hệ",
+  support: "yêu cầu hỗ trợ",
+  claim: "khiếu nại",
+  career: "hồ sơ ứng tuyển",
+};
+
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+function fileProblem(data: FormData) {
+  const files = data.getAll("attachments").filter((item): item is File => item instanceof File && item.size > 0);
+  if (files.length > MAX_FILES) return `Chỉ được đính kèm tối đa ${MAX_FILES} tệp.`;
+  if (files.some((file) => file.size > MAX_FILE_BYTES)) return "Mỗi tệp phải nhỏ hơn 5 MB.";
+  if (files.some((file) => !ALLOWED_FILE_TYPES.includes(file.type))) return "Chỉ nhận ảnh JPG, PNG, WEBP hoặc tệp PDF.";
+  return null;
+}
+
+function errorMessage(payload: unknown) {
+  const error = typeof payload === "object" && payload !== null ? (payload as { error?: { message?: unknown } }).error : null;
+  return typeof error?.message === "string" ? error.message : "Chưa gửi được yêu cầu. Vui lòng thử lại.";
+}
+
 const fieldClassName =
   "h-11 rounded-xl bg-background px-3 shadow-xs focus-visible:ring-2";
 
@@ -102,20 +125,70 @@ function Field({
 
 export function BasicRequestForm({ kind }: BasicRequestFormProps) {
   const content = formContent[kind];
-  const [isValidated, setIsValidated] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ code: string; email: string } | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
 
     const form = event.currentTarget;
     if (!form.reportValidity()) {
       return;
     }
 
-    setIsValidated(true);
-    toast.success("Biểu mẫu đã được kiểm tra", {
-      description: "Dữ liệu chưa được gửi vì API tiếp nhận sẽ kết nối ở bước sau.",
-    });
+    const data = new FormData(form);
+    const problem = fileProblem(data);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    data.set("kind", kind);
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/support/requests", {
+        method: "POST",
+        body: data,
+        credentials: "same-origin",
+      });
+      const payload = (await response.json().catch(() => null)) as { receipt?: { code?: unknown } } | null;
+      const code = payload?.receipt?.code;
+      if (!response.ok || typeof code !== "string") {
+        setError(errorMessage(payload));
+        return;
+      }
+      setReceipt({ code, email: String(data.get("email") ?? "") });
+      form.reset();
+    } catch {
+      setError("Không có kết nối mạng. Vui lòng kiểm tra rồi gửi lại.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (receipt) {
+    return (
+      <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl border bg-card shadow-sm">
+        <div role="status" className="grid justify-items-center gap-3 px-5 py-10 text-center sm:px-7">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2Icon className="size-6" />
+          </span>
+          <h2 className="font-heading text-xl font-black">Pavex đã nhận {receiptLabels[kind]} của bạn</h2>
+          <p className="text-sm text-muted-foreground">Mã yêu cầu</p>
+          <p className="font-mono text-2xl font-black tracking-wider">{receipt.code}</p>
+          <p className="max-w-lg text-sm leading-6 text-muted-foreground">
+            Pavex sẽ gửi email xác nhận kèm mã này tới <strong className="text-foreground">{receipt.email}</strong>.
+            Bộ phận chăm sóc khách hàng sẽ phản hồi qua email hoặc số điện thoại bạn đã cung cấp.
+          </p>
+          <Button type="button" variant="outline" className="mt-2" onClick={() => setReceipt(null)}>
+            Gửi yêu cầu khác
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -128,10 +201,18 @@ export function BasicRequestForm({ kind }: BasicRequestFormProps) {
       </div>
 
       <form
-        className="grid gap-5 p-5 sm:p-7"
-        onInput={() => setIsValidated(false)}
-        onSubmit={handleSubmit}
+        className="relative grid gap-5 p-5 sm:p-7"
+        onInput={() => setError(null)}
+        onSubmit={(event) => void handleSubmit(event)}
       >
+        {/* Real visitors never see this field; bots that fill it are ignored by the server. */}
+        <div aria-hidden="true" className="absolute -left-[10000px] size-px overflow-hidden">
+          <label>
+            Website
+            <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+
         <div className="grid gap-5 md:grid-cols-2">
           <Field>
             <Label htmlFor={`${kind}-full-name`}>Họ và tên *</Label>
@@ -273,37 +354,35 @@ export function BasicRequestForm({ kind }: BasicRequestFormProps) {
             <Label htmlFor="claim-evidence">Ảnh hoặc tài liệu bằng chứng</Label>
             <Input
               id="claim-evidence"
-              name="evidence"
+              name="attachments"
               type="file"
               className="h-auto min-h-11 py-2"
-              accept="image/*,.pdf"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
               multiple
             />
             <p className="text-xs leading-5 text-muted-foreground">
-              Tệp chỉ được chọn để hoàn thiện giao diện, chưa được tải lên máy chủ.
+              Tối đa 5 tệp ảnh (JPG, PNG, WEBP) hoặc PDF, mỗi tệp dưới 5 MB.
             </p>
           </Field>
         )}
 
-        <div className="rounded-2xl border border-amber-500/25 bg-amber-500/8 px-4 py-3 text-xs leading-5 text-muted-foreground">
-          Đây là biểu mẫu frontend cơ bản. Nút bên dưới chỉ kiểm tra dữ liệu trên
-          trình duyệt; Pavex chưa tiếp nhận yêu cầu cho đến khi API được kết nối.
-        </div>
-
-        {isValidated && (
+        {error ? (
           <div
-            className="flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300"
-            role="status"
+            className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            role="alert"
           >
-            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
-            Dữ liệu hợp lệ. Biểu mẫu đã sẵn sàng để nối API tiếp nhận ở bước sau.
+            <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
+            {error}
           </div>
-        )}
+        ) : null}
 
-        <div className="flex justify-end">
-          <Button type="submit" size="lg" className="h-11 px-5">
-            Kiểm tra biểu mẫu
-            <SendIcon data-icon="inline-end" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs leading-5 text-muted-foreground">
+            Bạn sẽ nhận mã yêu cầu ngay sau khi gửi.
+          </p>
+          <Button type="submit" size="lg" className="h-11 px-5" disabled={submitting}>
+            {submitting ? "Đang gửi…" : "Gửi yêu cầu"}
+            {submitting ? <LoaderCircleIcon data-icon="inline-end" className="animate-spin" /> : <SendIcon data-icon="inline-end" />}
           </Button>
         </div>
       </form>
