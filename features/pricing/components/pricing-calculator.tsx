@@ -103,9 +103,9 @@ const dateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
 });
 
 const laneLabels: Record<LaneType, string> = {
-  Local: "Cùng vùng phục vụ",
-  Regional: "Cùng vùng mạng lưới",
-  National: "Khác vùng mạng lưới",
+  Local: "Nội tỉnh",
+  Regional: "Nội miền",
+  National: "Liên miền",
 };
 
 function parseNumber(value: string) {
