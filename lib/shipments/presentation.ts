@@ -1,6 +1,7 @@
 import type {
   GoodsCategory,
   ParcelStatus,
+  ShipmentCollectionStatus,
   ShipmentLifecycleStatus,
   ShipmentRoutingStatus,
   ShipmentServiceLevel,
@@ -10,9 +11,9 @@ import type {
 export const shipmentStatusLabels: Record<ShipmentStatus, string> = {
   AWAITING_PICKUP: "Chờ lấy hàng",
   PICKED_UP: "Đã lấy hàng",
-  AT_ORIGIN_HUB: "Tại hub gửi",
+  AT_ORIGIN_HUB: "Đã đến bưu cục gửi",
   IN_TRANSIT: "Đang trung chuyển",
-  AT_DESTINATION_HUB: "Tại hub nhận",
+  AT_DESTINATION_HUB: "Đã đến bưu cục phát",
   OUT_FOR_DELIVERY: "Đang giao",
   DELIVERY_FAILED: "Giao chưa thành công",
   PARTIALLY_DELIVERED: "Đã giao một phần",
@@ -31,9 +32,10 @@ export const shipmentLifecycleStatusLabels: Record<ShipmentLifecycleStatus, stri
 export const parcelStatusLabels: Record<ParcelStatus, string> = {
   AWAITING_PICKUP: "Chờ lấy hàng",
   PICKED_UP: "Đã lấy hàng",
-  AT_ORIGIN_HUB: "Tại hub gửi",
+  AT_ORIGIN_HUB: "Đã đến bưu cục gửi",
+  AT_TRANSIT_HUB: "Đã đến bưu cục trung chuyển",
   IN_TRANSIT: "Đang trung chuyển",
-  AT_DESTINATION_HUB: "Tại hub nhận",
+  AT_DESTINATION_HUB: "Đã đến bưu cục phát",
   OUT_FOR_DELIVERY: "Đang giao",
   DELIVERY_FAILED: "Giao chưa thành công",
   DELIVERED: "Đã giao",
@@ -48,6 +50,13 @@ export const shipmentRoutingStatusLabels: Record<ShipmentRoutingStatus, string> 
   IN_TRANSIT: "Đang vận chuyển",
   CONSUMED: "Đã sử dụng",
   RELEASED: "Đã giải phóng",
+};
+
+export const shipmentCollectionStatusLabels: Record<ShipmentCollectionStatus, string> = {
+  NOT_REQUIRED: "Không thu tiền",
+  PENDING: "Chờ thu khi giao",
+  COLLECTED: "Đã thu",
+  VOIDED: "Không thu (đơn đã kết thúc)",
 };
 
 export const shipmentServiceLevelLabels: Record<ShipmentServiceLevel, string> = {
@@ -82,5 +91,5 @@ export function formatDateTime(value: string) {
 }
 
 export function statusLabel(value: string) {
-  return shipmentStatusLabels[value as ShipmentStatus] ?? value;
+  return shipmentStatusLabels[value as ShipmentStatus] ?? parcelStatusLabels[value as ParcelStatus] ?? value;
 }

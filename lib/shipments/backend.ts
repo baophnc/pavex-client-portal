@@ -15,6 +15,7 @@ import {
   parseShipmentCreated,
   parseShipmentPage,
 } from "./contracts";
+import { type ShipmentLabels, parseShipmentLabels } from "./label-contracts";
 
 async function readJson(response: Response) {
   try {
@@ -33,6 +34,18 @@ function failureFrom(response: Response): BackendFailure {
     ok: false,
     status: response.status,
     retryAfter: response.headers.get("retry-after"),
+  };
+}
+
+/** Like failureFrom, but keeps the API's error code so the route can explain the rejection. */
+async function failureWithCode(response: Response): Promise<BackendFailure> {
+  const payload = await response.json().catch(() => null) as unknown;
+  const record = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
+  const nested = typeof record.error === "object" && record.error !== null ? record.error as Record<string, unknown> : record;
+  return {
+    ...failureFrom(response),
+    upstreamCode: typeof nested.code === "string" ? nested.code : undefined,
+    upstreamMessage: typeof nested.message === "string" ? nested.message : undefined,
   };
 }
 
@@ -59,10 +72,11 @@ export async function getPublicTracking(
 
 export async function getShipments(
   accessToken: string,
-  options: { status?: ShipmentStatus; cursor?: string; limit?: number } = {},
+  options: { status?: ShipmentStatus; cursor?: string; limit?: number; query?: string } = {},
 ): Promise<BackendResult<ShipmentPage>> {
   const search = new URLSearchParams();
   if (options.status) search.set("status", options.status);
+  if (options.query) search.set("q", options.query);
   if (options.cursor) search.set("cursor", options.cursor);
   search.set("limit", String(options.limit ?? 20));
 
@@ -99,6 +113,25 @@ export async function getShipment(
   return { ok: true, data: shipment };
 }
 
+export async function getShipmentLabels(
+  accessToken: string,
+  trackingCode: string,
+): Promise<BackendResult<ShipmentLabels>> {
+  const response = await apiFetch(
+    `/api/v1/shipments/${encodeURIComponent(trackingCode)}/labels`,
+    { headers: bearer(accessToken) },
+  );
+
+  if (!response.ok) return failureFrom(response);
+  const labels = parseShipmentLabels(await readJson(response));
+
+  if (!labels) {
+    throw new ApiClientError("invalid-response", "Invalid shipment labels response.");
+  }
+
+  return { ok: true, data: labels };
+}
+
 export async function createShipment(
   accessToken: string,
   idempotencyKey: string,
@@ -113,7 +146,7 @@ export async function createShipment(
     body: JSON.stringify(input),
   });
 
-  if (!response.ok) return failureFrom(response);
+  if (!response.ok) return failureWithCode(response);
   const shipment = parseShipmentCreated(await readJson(response));
 
   if (!shipment) {

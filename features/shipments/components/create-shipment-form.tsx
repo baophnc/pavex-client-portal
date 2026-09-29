@@ -60,6 +60,11 @@ import {
   type ShippingFeePayer,
 } from "@/lib/shipments/contracts";
 import {
+  isShipmentPhone,
+  normalizeShipmentPhone,
+  shipmentPhoneRequirement,
+} from "@/lib/shipments/phone";
+import {
   formatCurrency,
   goodsCategoryLabels,
 } from "@/lib/shipments/presentation";
@@ -86,18 +91,8 @@ const emptyAddress: AddressDraft = {
   wardCode: "",
 };
 
-function normalizeShipmentPhone(phone: string) {
-  const compact = phone.replace(/[().\s-]/g, "");
-
-  if (/^\+84\d{9}$/.test(compact)) {
-    return `0${compact.slice(3)}`;
-  }
-
-  if (/^84\d{9}$/.test(compact)) {
-    return `0${compact.slice(2)}`;
-  }
-
-  return compact;
+function pickupEditHref(addressId: string) {
+  return `/account/addresses?editPickup=${encodeURIComponent(addressId)}#merchant-pickup-addresses`;
 }
 
 function addressDraftFromPickup(address: MerchantPickupAddress): AddressDraft {
@@ -127,10 +122,10 @@ function newParcel(key: string = crypto.randomUUID()): ParcelDraft {
     quantity: "1",
     category: "OTHER",
     isFragile: false,
-    weightKg: "1",
-    lengthCm: "20",
-    widthCm: "15",
-    heightCm: "10",
+    weightKg: "",
+    lengthCm: "",
+    widthCm: "",
+    heightCm: "",
   };
 }
 
@@ -332,8 +327,8 @@ function PickupAddressFields({
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Tạo ít nhất một điểm lấy hàng trước khi tính cước và tạo vận đơn.
           </p>
-          <Button asChild className="mt-4">
-            <Link href="/account/addresses#merchant-pickup-addresses">Thiết lập điểm lấy hàng</Link>
+          <Button render={<Link href="/account/addresses#merchant-pickup-addresses" />} className="mt-4">
+            Thiết lập điểm lấy hàng
           </Button>
         </div>
       ) : (
@@ -352,6 +347,7 @@ function PickupAddressFields({
               {addresses.map((address) => (
                 <option key={address.id} value={address.id}>
                   {address.name}{address.isDefault ? " · Mặc định" : ""}
+                  {isShipmentPhone(address.contactPhone) ? "" : " · Cần cập nhật SĐT"}
                 </option>
               ))}
             </select>
@@ -372,6 +368,17 @@ function PickupAddressFields({
                 {selected.addressLine}
                 {provinceNames[selected.provinceCode] ? `, ${provinceNames[selected.provinceCode]}` : ""}
               </p>
+              {!isShipmentPhone(selected.contactPhone) ? (
+                <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5">
+                  <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <p>
+                    Số điện thoại của điểm lấy hàng này chưa dùng được để tạo vận đơn. Cần {shipmentPhoneRequirement}.{" "}
+                    <Link href={pickupEditHref(selected.id)} className="font-bold underline underline-offset-4">
+                      Cập nhật điểm lấy hàng
+                    </Link>
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -400,7 +407,9 @@ function AddressFields({
   onChange: (value: AddressDraft) => void;
 }) {
   const [wards, setWards] = useState<Ward[]>([]);
-  const [isLoadingWards, setIsLoadingWards] = useState(false);
+  const [loadedProvinceCode, setLoadedProvinceCode] = useState("");
+  // Also covers a province set by picking a saved address, not only the select below.
+  const isLoadingWards = Boolean(value.provinceCode) && loadedProvinceCode !== value.provinceCode;
 
   useEffect(() => {
     let cancelled = false;
@@ -416,7 +425,7 @@ function AddressFields({
         if (!cancelled) setWards([]);
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingWards(false);
+        if (!cancelled) setLoadedProvinceCode(value.provinceCode);
       });
 
     return () => { cancelled = true; };
@@ -468,7 +477,7 @@ function AddressFields({
             inputMode="tel"
             placeholder="09xxxxxxxx"
             value={value.contactPhone}
-            maxLength={10}
+            maxLength={20}
             className="h-11"
             onChange={(event) => update({ contactPhone: event.target.value })}
           />
@@ -479,8 +488,6 @@ function AddressFields({
             className={selectClassName}
             value={value.provinceCode}
             onChange={(event) => {
-              setWards([]);
-              setIsLoadingWards(Boolean(event.target.value));
               update({
                 provinceCode: event.target.value,
                 wardCode: "",
@@ -506,7 +513,7 @@ function AddressFields({
             <option value="">
               {isLoadingWards ? "Đang tải…" : "Chọn phường/xã"}
             </option>
-            {wards.map((ward) => (
+            {isLoadingWards ? null : wards.map((ward) => (
               <option key={ward.code} value={ward.code}>{ward.fullName}</option>
             ))}
           </select>
@@ -530,16 +537,19 @@ function AddressFields({
 function Field({
   label,
   id,
+  hint,
   children,
 }: {
   label: string;
   id: string;
+  hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       {children}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -602,7 +612,7 @@ function ParcelCard({
             ))}
           </select>
         </Field>
-        <Field label="Số lượng" id={`parcel-${parcel.key}-quantity`}>
+        <Field label="Số sản phẩm trong kiện" id={`parcel-${parcel.key}-quantity`}>
           <Input
             id={`parcel-${parcel.key}-quantity`}
             type="number"
@@ -629,6 +639,7 @@ function ParcelCard({
               type="number"
               min="0.01"
               step="0.01"
+              placeholder={field === "weightKg" ? "Cân thực tế" : "Đo cạnh kiện"}
               value={parcel[field]}
               className="h-11"
               onChange={(event) => update({ [field]: event.target.value })}
@@ -716,6 +727,48 @@ function QuoteOptionCard({
   );
 }
 
+/** Who pays what once the shipment is created; mirrors the Shipment API's collection rules. */
+function PaymentSplit({
+  codAmount,
+  shippingFee,
+  payer,
+}: {
+  codAmount: number;
+  shippingFee: number;
+  payer: ShippingFeePayer;
+}) {
+  const recipientPaysFee = payer === "RECIPIENT";
+  const amountToCollect = codAmount + (recipientPaysFee ? shippingFee : 0);
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-2xl border bg-surface-subtle p-4">
+        <p className="text-xs font-semibold text-muted-foreground">Người nhận trả khi nhận hàng</p>
+        <p className="mt-1 font-heading text-lg font-black tabular-nums">{formatCurrency(amountToCollect)}</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          {amountToCollect === 0
+            ? "Bưu tá không thu tiền của người nhận."
+            : [
+                codAmount > 0 ? `Tiền thu hộ ${formatCurrency(codAmount)}` : null,
+                recipientPaysFee ? `cước ${formatCurrency(shippingFee)}` : null,
+              ].filter(Boolean).join(" + ") + ". Thu một lần khi giao kiện đầu tiên."}
+        </p>
+      </div>
+      <div className="rounded-2xl border bg-surface-subtle p-4">
+        <p className="text-xs font-semibold text-muted-foreground">Merchant trả cước</p>
+        <p className="mt-1 font-heading text-lg font-black tabular-nums">
+          {formatCurrency(recipientPaysFee ? 0 : shippingFee)}
+        </p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          {recipientPaysFee
+            ? `Nếu giao không thành công và phải hoàn hàng, cước ${formatCurrency(shippingFee)} chuyển sang merchant.`
+            : "Được cấn trừ vào tiền thu hộ ở kỳ đối soát."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function formatQuoteCountdown(expiresAt: string, now: number) {
   const expiresAtMs = Date.parse(expiresAt);
   if (!Number.isFinite(expiresAtMs)) return "Không xác định";
@@ -729,8 +782,45 @@ function formatQuoteCountdown(expiresAt: string, now: number) {
 }
 
 function validAddress(address: AddressDraft) {
-  return address.contactName.trim() && /^0\d{9}$/.test(address.contactPhone.trim()) &&
+  return address.contactName.trim() && isShipmentPhone(address.contactPhone) &&
     address.addressLine.trim() && address.provinceCode && address.wardCode;
+}
+
+type FormIssue = { message: string; code: string };
+
+/** A form error plus the link that lets the merchant fix it. */
+type FormError = FormIssue & {
+  /** Where the merchant triggered it: next to "Tính cước" or next to "Tạo vận đơn". */
+  placement: "quote" | "create";
+  trackingCode?: string;
+};
+
+const errorLinkClassName = "mt-2 inline-block font-bold underline underline-offset-4";
+
+function FormErrorNotice({ error, pickupId }: { error: FormError; pickupId: string | null }) {
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+      <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
+      <div>
+        <p>{error.message}</p>
+        {error.code === "MERCHANT_REQUIRED" ? (
+          <Link href="/merchant/onboarding" className={errorLinkClassName}>Xem trạng thái đăng ký đối tác</Link>
+        ) : null}
+        {(error.code === "PICKUP_ADDRESS_INVALID" || error.code === "ORIGIN_NOT_COVERED") && pickupId ? (
+          <Link href={pickupEditHref(pickupId)} className={errorLinkClassName}>Cập nhật điểm lấy hàng</Link>
+        ) : null}
+        {error.code === "PICKUP_ADDRESS_REQUIRED" ? (
+          <Link href="/account/addresses#merchant-pickup-addresses" className={errorLinkClassName}>Thiết lập điểm lấy hàng</Link>
+        ) : null}
+        {error.code === "MERCHANT_REFERENCE_DUPLICATE" && error.trackingCode ? (
+          <Link href={`/shipments/${error.trackingCode}`} className={errorLinkClassName}>Xem vận đơn {error.trackingCode}</Link>
+        ) : null}
+        {error.code === "UNAUTHENTICATED" ? (
+          <Link href="/login" className={errorLinkClassName}>Đăng nhập để tiếp tục</Link>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 function parsePositive(value: string) {
@@ -764,17 +854,18 @@ export function CreateShipmentForm() {
   const [now, setNow] = useState(() => Date.now());
   const [isQuoting, setIsQuoting] = useState(false);
   const [creatingQuoteId, setCreatingQuoteId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [error, setError] = useState<FormError | null>(null);
 
   useEffect(() => {
     void getProvinces()
       .then(setProvinces)
-      .catch((reason) => setError(
-        reason instanceof AddressRequestError
+      .catch((reason) => setError({
+        message: reason instanceof AddressRequestError
           ? reason.message
           : "Không thể tải dữ liệu tỉnh/thành.",
-      ));
+        code: "PROVINCES_FAILED",
+        placement: "quote",
+      }));
   }, []);
 
   useEffect(() => {
@@ -865,48 +956,62 @@ export function CreateShipmentForm() {
     });
   }
 
-  function validate() {
+  function validate(): FormIssue | null {
+    const invalid = (message: string): FormIssue => ({ message, code: "INVALID_FORM" });
+
     if (isLoadingPickupAddresses) {
-      return "Đang tải điểm lấy hàng. Vui lòng chờ một chút.";
+      return invalid("Đang tải điểm lấy hàng. Vui lòng chờ một chút.");
     }
-    if (!selectedPickupId || !pickupAddresses.some((address) => address.id === selectedPickupId)) {
-      return "Bạn cần thiết lập một điểm lấy hàng trước khi tạo vận đơn.";
+    const pickup = pickupAddresses.find((address) => address.id === selectedPickupId);
+    if (!pickup) {
+      return {
+        message: "Bạn cần thiết lập một điểm lấy hàng trước khi tạo vận đơn.",
+        code: "PICKUP_ADDRESS_REQUIRED",
+      };
     }
-    if (!validAddress(sender) || !validAddress(recipient)) {
-      return "Vui lòng nhập đầy đủ địa chỉ và số điện thoại Việt Nam 10 chữ số.";
+    if (!validAddress(sender)) {
+      return {
+        message: isShipmentPhone(sender.contactPhone)
+          ? `Điểm lấy hàng “${pickup.name}” đang thiếu thông tin. Vui lòng cập nhật điểm lấy hàng.`
+          : `Số điện thoại của điểm lấy hàng “${pickup.name}” chưa dùng được để tạo vận đơn. Vui lòng cập nhật thành ${shipmentPhoneRequirement}.`,
+        code: "PICKUP_ADDRESS_INVALID",
+      };
     }
-    if (!parcels.length || parcels.length > 20) return "Mỗi vận đơn cần từ 1 đến 20 kiện.";
+    if (!validAddress(recipient)) {
+      return invalid(`Vui lòng nhập đầy đủ thông tin người nhận và ${shipmentPhoneRequirement}.`);
+    }
+    if (!parcels.length || parcels.length > 20) return invalid("Mỗi vận đơn cần từ 1 đến 20 kiện.");
     for (const parcel of parcels) {
       if (!parcel.description.trim() || !Number.isInteger(Number(parcel.quantity)) || Number(parcel.quantity) < 1) {
-        return "Vui lòng nhập mô tả và số lượng hợp lệ cho từng kiện.";
+        return invalid("Vui lòng nhập mô tả và số lượng hợp lệ cho từng kiện.");
       }
       if (
         !parsePositive(parcel.weightKg) ||
         !parsePositive(parcel.lengthCm) ||
         !parsePositive(parcel.widthCm) ||
         !parsePositive(parcel.heightCm)
-      ) return "Cân nặng và kích thước của từng kiện phải lớn hơn 0.";
+      ) return invalid("Cân nặng và kích thước của từng kiện phải lớn hơn 0.");
     }
     const cod = parseVndAmount(codAmount);
     const declared = parseVndAmount(declaredValue);
     if (!Number.isFinite(cod) || cod < 0 || !Number.isFinite(declared) || declared < 0) {
-      return "Tiền thu hộ và giá trị khai báo phải là số nguyên không âm.";
+      return invalid("Tiền thu hộ và giá trị khai báo phải là số nguyên không âm.");
     }
     return null;
   }
 
   async function handleQuote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const message = validate();
-    if (message) {
-      setError(message);
-      setErrorCode(!selectedPickupId ? "PICKUP_ADDRESS_REQUIRED" : "INVALID_FORM");
+    const issue = validate();
+    if (issue) {
+      setError({ ...issue, placement: "quote" });
       return;
     }
 
+    // Keep the merchant's service choice across a re-quote.
+    const previousLevel = quote?.options.find((option) => option.quoteId === selectedQuoteId)?.serviceLevel;
     setIsQuoting(true);
     setError(null);
-    setErrorCode(null);
     try {
       const metrics = parcels.map((parcel) => ({
         weightKg: Number(parcel.weightKg),
@@ -925,14 +1030,19 @@ export function CreateShipmentForm() {
       });
       setQuote(result);
       setQuotedFingerprint(pricingSnapshot());
-      setSelectedQuoteId(null);
+      setSelectedQuoteId(
+        result.options.find((option) => option.serviceLevel === previousLevel)?.quoteId ?? null,
+      );
       keys.current.clear();
     } catch (reason) {
       setQuote(null);
       setQuotedFingerprint(null);
       setSelectedQuoteId(null);
-      setError(reason instanceof PricingRequestError ? reason.message : "Không thể tính cước.");
-      setErrorCode(reason instanceof PricingRequestError ? reason.code : "QUOTE_FAILED");
+      setError({
+        message: reason instanceof PricingRequestError ? reason.message : "Không thể tính cước.",
+        code: reason instanceof PricingRequestError ? reason.code : "QUOTE_FAILED",
+        placement: "quote",
+      });
     } finally {
       setIsQuoting(false);
     }
@@ -949,21 +1059,29 @@ export function CreateShipmentForm() {
     ? quote.options.find((option) => option.quoteId === selectedQuoteId) ?? null
     : null;
 
+  const createErrorVisible = error?.placement === "create" && quoteUsable;
+
   async function handleCreate() {
-    const message = validate();
-    if (message) {
-      setError(message);
-      setErrorCode(!selectedPickupId ? "PICKUP_ADDRESS_REQUIRED" : "INVALID_FORM");
+    const issue = validate();
+    // validate() guarantees a selected pickup address; the check narrows the type.
+    if (issue || !selectedPickupId) {
+      setError({
+        message: issue?.message ?? "Bạn cần chọn điểm lấy hàng.",
+        code: issue?.code ?? "PICKUP_ADDRESS_REQUIRED",
+        placement: "create",
+      });
       return;
     }
     if (!quoteUsable || !selectedOption) {
-      setError("Mức giá không còn phù hợp với thông tin hiện tại. Vui lòng tính cước lại và chọn dịch vụ.");
-      setErrorCode("QUOTE_REFRESH_REQUIRED");
+      setError({
+        message: "Mức giá không còn phù hợp với thông tin hiện tại. Vui lòng tính cước lại và chọn dịch vụ.",
+        code: "QUOTE_REFRESH_REQUIRED",
+        placement: "create",
+      });
       return;
     }
     setCreatingQuoteId(selectedOption.quoteId);
     setError(null);
-    setErrorCode(null);
     let key = keys.current.get(selectedOption.quoteId);
     if (!key) {
       key = crypto.randomUUID();
@@ -974,8 +1092,9 @@ export function CreateShipmentForm() {
       const shipment = await submitShipment({
         quoteId: selectedOption.quoteId,
         merchantReference: merchantReference.trim() || null,
-        sender: { ...sender, contactName: sender.contactName.trim(), contactPhone: sender.contactPhone.trim(), addressLine: sender.addressLine.trim() },
-        recipient: { ...recipient, contactName: recipient.contactName.trim(), contactPhone: recipient.contactPhone.trim(), addressLine: recipient.addressLine.trim() },
+        // The backend builds the sender from this pickup address; the sender draft only drives the quote.
+        pickupAddressId: selectedPickupId,
+        recipient: { ...recipient, contactName: recipient.contactName.trim(), contactPhone: normalizeShipmentPhone(recipient.contactPhone), addressLine: recipient.addressLine.trim() },
         shippingFeePayer,
         parcels: parcels.map((parcel) => ({
           description: parcel.description.trim(),
@@ -989,15 +1108,18 @@ export function CreateShipmentForm() {
       router.refresh();
     } catch (reason) {
       if (reason instanceof ShipmentRequestError) {
-        setError(reason.message);
-        setErrorCode(reason.code);
-        if (reason.code === "QUOTE_EXPIRED") {
+        setError({ message: reason.message, code: reason.code, placement: "create", trackingCode: reason.trackingCode });
+        if (
+          reason.code === "QUOTE_EXPIRED" ||
+          reason.code === "QUOTE_REFRESH_REQUIRED" ||
+          reason.code === "SHIPMENT_CONFLICT"
+        ) {
           setQuote(null);
           setQuotedFingerprint(null);
           setSelectedQuoteId(null);
         }
       } else {
-        setError("Không thể tạo vận đơn. Vui lòng thử lại.");
+        setError({ message: "Không thể tạo vận đơn. Vui lòng thử lại.", code: "CREATE_FAILED", placement: "create" });
       }
     } finally {
       setCreatingQuoteId(null);
@@ -1018,7 +1140,6 @@ export function CreateShipmentForm() {
             setSelectedPickupId(address.id);
             setSender(addressDraftFromPickup(address));
             setError(null);
-            setErrorCode(null);
           }}
         />
         <AddressFields
@@ -1089,7 +1210,15 @@ export function CreateShipmentForm() {
               onValueChange={setCodAmount}
             />
           </Field>
-          <Field label="Giá trị khai báo" id="declared-value">
+          <Field
+            label="Giá trị khai báo"
+            id="declared-value"
+            hint={parseVndAmount(codAmount) > parseVndAmount(declaredValue) ? (
+              <span className="font-semibold text-amber-700 dark:text-amber-400">
+                Đang thấp hơn tiền thu hộ. Giá trị khai báo là căn cứ xem xét bồi thường khi có sự cố, hãy khai đúng giá trị hàng.
+              </span>
+            ) : null}
+          >
             <VndMoneyInput
               id="declared-value"
               value={declaredValue}
@@ -1103,7 +1232,11 @@ export function CreateShipmentForm() {
               <option value="RECIPIENT">Người nhận</option>
             </select>
           </Field>
-          <Field label="Mã đơn của đối tác" id="merchant-reference">
+          <Field
+            label="Mã đơn của shop"
+            id="merchant-reference"
+            hint="Mỗi mã chỉ dùng cho một vận đơn đang hoạt động, giúp tránh tạo trùng đơn."
+          >
             <Input id="merchant-reference" value={merchantReference} maxLength={100} className="h-11" placeholder="Không bắt buộc" onChange={(event) => setMerchantReference(event.target.value)} />
           </Field>
           <div className="sm:col-span-2 lg:col-span-4">
@@ -1114,29 +1247,7 @@ export function CreateShipmentForm() {
         </div>
       </section>
 
-      {error ? (
-        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
-          <div>
-            <p>{error}</p>
-            {errorCode === "MERCHANT_REQUIRED" ? (
-              <Link href="/merchant/onboarding" className="mt-2 inline-block font-bold underline underline-offset-4">
-                Xem trạng thái đăng ký đối tác
-              </Link>
-            ) : null}
-            {errorCode === "PICKUP_ADDRESS_REQUIRED" ? (
-              <Link href="/account/addresses#merchant-pickup-addresses" className="mt-2 inline-block font-bold underline underline-offset-4">
-                Thiết lập điểm lấy hàng
-              </Link>
-            ) : null}
-            {errorCode === "UNAUTHENTICATED" ? (
-              <Link href="/login" className="mt-2 inline-block font-bold underline underline-offset-4">
-                Đăng nhập để tiếp tục
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {error && !createErrorVisible ? <FormErrorNotice error={error} pickupId={selectedPickupId} /> : null}
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" className="h-12 px-7" disabled={isQuoting || creatingQuoteId !== null || isLoadingPickupAddresses || pickupAddresses.length === 0}>
@@ -1218,7 +1329,6 @@ export function CreateShipmentForm() {
                 onSelect={() => {
                   setSelectedQuoteId(option.quoteId);
                   setError(null);
-                  setErrorCode(null);
                 }}
               />
             ))}
@@ -1263,8 +1373,19 @@ export function CreateShipmentForm() {
                 </Button>
               </div>
 
+              {createErrorVisible ? (
+                <div className="mt-4">
+                  <FormErrorNotice error={error} pickupId={selectedPickupId} />
+                </div>
+              ) : null}
+
               {selectedOption ? (
-                <div className="mt-4 border-t pt-4">
+                <div className="mt-4 grid gap-4 border-t pt-4">
+                  <PaymentSplit
+                    codAmount={parseVndAmount(codAmount)}
+                    shippingFee={selectedOption.total}
+                    payer={shippingFeePayer}
+                  />
                   <PricingAmountsSummary
                     codAmount={parseVndAmount(codAmount)}
                     declaredValue={parseVndAmount(declaredValue)}

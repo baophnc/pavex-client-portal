@@ -1,22 +1,47 @@
 import type { NextRequest } from "next/server";
 
-import { authError } from "@/lib/auth/responses";
+import {
+  authenticatedBackendRequest,
+  finalizeAuthenticatedResponse,
+} from "@/lib/auth/authenticated-backend";
+import { authError, authJson } from "@/lib/auth/responses";
+import { getShipmentLabels } from "@/lib/shipments/backend";
 import { isShipmentTrackingCode } from "@/lib/shipments/contracts";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ shipmentId: string }> },
 ) {
   const { shipmentId } = await context.params;
-  if (!isShipmentTrackingCode(shipmentId)) {
-    return authError("SHIPMENT_NOT_FOUND", "Không tìm thấy vận đơn này.", 404);
-  }
+  const trackingCode = shipmentId.trim().toUpperCase();
+  if (!isShipmentTrackingCode(trackingCode)) return notFound();
 
-  return authError(
-    "SHIPMENT_LABELS_NOT_AVAILABLE",
-    "Backend Shipment hiện chưa có API phát hành nhãn kiện. Chức năng này sẽ được nối ở patch tiếp theo.",
-    501,
+  const result = await authenticatedBackendRequest(
+    request,
+    "get-shipment-labels",
+    (accessToken) => getShipmentLabels(accessToken, trackingCode),
+    (failure) => {
+      if (failure.status === 404) return notFound();
+      if (failure.status === 403) {
+        return authError(
+          "MERCHANT_REQUIRED",
+          "Tài khoản Merchant cần được duyệt trước khi in nhãn kiện.",
+          403,
+        );
+      }
+      return null;
+    },
   );
+
+  if (!result.ok) return result.response;
+  return finalizeAuthenticatedResponse(
+    authJson({ labels: result.data }),
+    result,
+  );
+}
+
+function notFound() {
+  return authError("SHIPMENT_NOT_FOUND", "Không tìm thấy vận đơn này.", 404);
 }
