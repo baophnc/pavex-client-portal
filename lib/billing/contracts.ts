@@ -1,21 +1,24 @@
 export const invoiceStatuses = [
-  "Issued",
-  "PartiallyPaid",
-  "Paid",
-  "Cancelled",
+  "ISSUED",
+  "PARTIALLY_PAID",
+  "PAID",
+  "CANCELLED",
 ] as const;
 
-export const invoicePaymentMethods = ["Cash", "Qr"] as const;
+/** COD_OFFSET: fees settled from the merchant's own COD at settlement. */
+export const invoicePaymentMethods = ["CASH", "QR", "COD_OFFSET"] as const;
 export const invoicePaymentStatuses = [
-  "Pending",
-  "Completed",
-  "Cancelled",
-  "Expired",
+  "PENDING",
+  "COMPLETED",
+  "CANCELLED",
+  "EXPIRED",
 ] as const;
+export const payoutStatuses = ["NOT_REQUIRED", "PENDING", "PAID"] as const;
 
 export type InvoiceStatus = (typeof invoiceStatuses)[number];
 export type InvoicePaymentMethod = (typeof invoicePaymentMethods)[number];
 export type InvoicePaymentStatus = (typeof invoicePaymentStatuses)[number];
+export type PayoutStatus = (typeof payoutStatuses)[number];
 
 export type InvoiceListItem = {
   id: string;
@@ -57,6 +60,8 @@ export type InvoicePayment = {
 export type CustomerInvoice = InvoiceListItem & {
   currency: string;
   paidAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
   note: string | null;
   lines: InvoiceLine[];
   payments: InvoicePayment[];
@@ -74,6 +79,63 @@ export type QrPaymentIntent = {
   checkoutUrl: string | null;
   qrPayload: string;
   expiresAt: string;
+};
+
+/** One COD settlement period: COD is offset against the shipping fees, the rest is paid out. */
+export type SettlementStatement = {
+  id: string;
+  statementNumber: string;
+  merchantId: string;
+  cutoffAt: string;
+  codTotal: number;
+  feeTotal: number;
+  offsetAmount: number;
+  payoutAmount: number;
+  payoutStatus: PayoutStatus;
+  payoutReference: string | null;
+  payoutBankName: string | null;
+  payoutAccountNumber: string | null;
+  payoutAccountName: string | null;
+  paidAt: string | null;
+  invoice: InvoiceListItem | null;
+  createdAt: string;
+};
+
+export type SettlementCodLine = {
+  shipmentId: string;
+  trackingCode: string;
+  codAmount: number;
+  collectedAt: string;
+  approvedAt: string | null;
+};
+
+export type SettlementFeeLine = {
+  shipmentId: string;
+  trackingCode: string;
+  amount: number;
+  shippingFeePayer: string;
+  finalStatus: string;
+  closedAt: string;
+};
+
+export type SettlementStatementDetail = {
+  statement: SettlementStatement;
+  codLines: SettlementCodLine[];
+  feeLines: SettlementFeeLine[];
+};
+
+export type PayoutAccount = {
+  merchantId: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  updatedAt: string;
+};
+
+export type PayoutAccountInput = {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -105,16 +167,14 @@ function isNullableDate(value: unknown): value is string | null {
   return value === null || isDate(value);
 }
 
-function isInvoiceStatus(value: unknown): value is InvoiceStatus {
-  return invoiceStatuses.includes(value as InvoiceStatus);
-}
-
-function isPaymentMethod(value: unknown): value is InvoicePaymentMethod {
-  return invoicePaymentMethods.includes(value as InvoicePaymentMethod);
-}
-
-function isPaymentStatus(value: unknown): value is InvoicePaymentStatus {
-  return invoicePaymentStatuses.includes(value as InvoicePaymentStatus);
+/**
+ * Reads an enum value. Kotlin services send UPPER_SNAKE_CASE; the legacy core-api sent
+ * PascalCase ("PartiallyPaid", "Qr"), which is normalized to the same values.
+ */
+function enumValue<T extends string>(allowed: readonly T[], value: unknown): T | null {
+  if (!isString(value)) return null;
+  const normalized = value.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
+  return allowed.includes(normalized as T) ? normalized as T : null;
 }
 
 function isSafeHttpUrl(value: unknown): value is string | null {
@@ -133,13 +193,22 @@ export function isInvoiceId(value: string) {
   return isUuid(value);
 }
 
+export function isStatementId(value: string) {
+  return isUuid(value);
+}
+
+export function parseInvoiceStatus(value: unknown): InvoiceStatus | null {
+  return enumValue(invoiceStatuses, value);
+}
+
 export function parseInvoiceListItem(value: unknown): InvoiceListItem | null {
+  if (!isRecord(value)) return null;
+  const status = parseInvoiceStatus(value.status);
   if (
-    !isRecord(value) ||
+    !status ||
     !isUuid(value.id) ||
     !isString(value.invoiceNumber) ||
     !isUuid(value.merchantId) ||
-    !isInvoiceStatus(value.status) ||
     !isNumber(value.totalAmount) ||
     !isNumber(value.paidAmount) ||
     !isNumber(value.balanceAmount) ||
@@ -149,7 +218,17 @@ export function parseInvoiceListItem(value: unknown): InvoiceListItem | null {
     return null;
   }
 
-  return value as InvoiceListItem;
+  return {
+    id: value.id,
+    invoiceNumber: value.invoiceNumber,
+    merchantId: value.merchantId,
+    status,
+    totalAmount: value.totalAmount,
+    paidAmount: value.paidAmount,
+    balanceAmount: value.balanceAmount,
+    issuedAt: value.issuedAt,
+    dueAt: value.dueAt,
+  };
 }
 
 export function parseInvoiceList(value: unknown): InvoiceListItem[] | null {
@@ -176,11 +255,13 @@ function parseInvoiceLine(value: unknown): InvoiceLine | null {
 }
 
 function parseInvoicePayment(value: unknown): InvoicePayment | null {
+  if (!isRecord(value)) return null;
+  const method = enumValue(invoicePaymentMethods, value.method);
+  const status = enumValue(invoicePaymentStatuses, value.status);
   if (
-    !isRecord(value) ||
+    !method ||
+    !status ||
     !isUuid(value.id) ||
-    !isPaymentMethod(value.method) ||
-    !isPaymentStatus(value.status) ||
     !isNumber(value.amount) ||
     !isString(value.reference) ||
     !isNullableString(value.provider) ||
@@ -196,16 +277,35 @@ function parseInvoicePayment(value: unknown): InvoicePayment | null {
     return null;
   }
 
-  return value as InvoicePayment;
+  return {
+    id: value.id,
+    method,
+    status,
+    amount: value.amount,
+    reference: value.reference,
+    provider: value.provider,
+    providerPaymentId: value.providerPaymentId,
+    providerReference: value.providerReference,
+    checkoutUrl: value.checkoutUrl,
+    qrPayload: value.qrPayload,
+    qrExpiresAt: value.qrExpiresAt,
+    collectedByUserId: value.collectedByUserId as string | null,
+    completedAt: value.completedAt,
+    createdAt: value.createdAt,
+  };
 }
 
 export function parseCustomerInvoice(value: unknown): CustomerInvoice | null {
   if (!isRecord(value)) return null;
   const summary = parseInvoiceListItem(value);
+  const cancelledAt = value.cancelledAt ?? null;
+  const cancellationReason = value.cancellationReason ?? null;
   if (
     !summary ||
     !isString(value.currency) ||
     !isNullableDate(value.paidAt) ||
+    !isNullableDate(cancelledAt) ||
+    !isNullableString(cancellationReason) ||
     !isNullableString(value.note) ||
     !Array.isArray(value.lines) ||
     !Array.isArray(value.payments)
@@ -226,6 +326,8 @@ export function parseCustomerInvoice(value: unknown): CustomerInvoice | null {
     ...summary,
     currency: value.currency,
     paidAt: value.paidAt,
+    cancelledAt,
+    cancellationReason,
     note: value.note,
     lines,
     payments,
@@ -251,4 +353,118 @@ export function parseQrPaymentIntent(value: unknown): QrPaymentIntent | null {
   }
 
   return value as QrPaymentIntent;
+}
+
+export function parseSettlementStatement(value: unknown): SettlementStatement | null {
+  if (!isRecord(value)) return null;
+  const payoutStatus = enumValue(payoutStatuses, value.payoutStatus);
+  const invoice = value.invoice === null ? null : parseInvoiceListItem(value.invoice);
+  if (
+    !payoutStatus ||
+    (value.invoice !== null && !invoice) ||
+    !isUuid(value.id) ||
+    !isString(value.statementNumber) ||
+    !isUuid(value.merchantId) ||
+    !isDate(value.cutoffAt) ||
+    !isNumber(value.codTotal) ||
+    !isNumber(value.feeTotal) ||
+    !isNumber(value.offsetAmount) ||
+    !isNumber(value.payoutAmount) ||
+    !isNullableString(value.payoutReference) ||
+    !isNullableString(value.payoutBankName) ||
+    !isNullableString(value.payoutAccountNumber) ||
+    !isNullableString(value.payoutAccountName) ||
+    !isNullableDate(value.paidAt) ||
+    !isDate(value.createdAt)
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    statementNumber: value.statementNumber,
+    merchantId: value.merchantId,
+    cutoffAt: value.cutoffAt,
+    codTotal: value.codTotal,
+    feeTotal: value.feeTotal,
+    offsetAmount: value.offsetAmount,
+    payoutAmount: value.payoutAmount,
+    payoutStatus,
+    payoutReference: value.payoutReference,
+    payoutBankName: value.payoutBankName,
+    payoutAccountNumber: value.payoutAccountNumber,
+    payoutAccountName: value.payoutAccountName,
+    paidAt: value.paidAt,
+    invoice,
+    createdAt: value.createdAt,
+  };
+}
+
+export function parseSettlementStatements(value: unknown): SettlementStatement[] | null {
+  if (!Array.isArray(value)) return null;
+  const items = value.map(parseSettlementStatement);
+  return items.every((item): item is SettlementStatement => item !== null) ? items : null;
+}
+
+export function parseSettlementStatementDetail(value: unknown): SettlementStatementDetail | null {
+  if (!isRecord(value) || !Array.isArray(value.codLines) || !Array.isArray(value.feeLines)) return null;
+  const statement = parseSettlementStatement(value.statement);
+  const codLines = value.codLines.every((line) =>
+    isRecord(line) &&
+    isUuid(line.shipmentId) &&
+    isString(line.trackingCode) &&
+    isNumber(line.codAmount) &&
+    isDate(line.collectedAt) &&
+    isNullableDate(line.approvedAt));
+  const feeLines = value.feeLines.every((line) =>
+    isRecord(line) &&
+    isUuid(line.shipmentId) &&
+    isString(line.trackingCode) &&
+    isNumber(line.amount) &&
+    isString(line.shippingFeePayer) &&
+    isString(line.finalStatus) &&
+    isDate(line.closedAt));
+  if (!statement || !codLines || !feeLines) return null;
+
+  return {
+    statement,
+    codLines: value.codLines as SettlementCodLine[],
+    feeLines: value.feeLines as SettlementFeeLine[],
+  };
+}
+
+export function parsePayoutAccount(value: unknown): PayoutAccount | null {
+  if (
+    !isRecord(value) ||
+    !isUuid(value.merchantId) ||
+    !isString(value.bankName) ||
+    !isString(value.accountNumber) ||
+    !isString(value.accountName) ||
+    !isDate(value.updatedAt)
+  ) {
+    return null;
+  }
+
+  return value as PayoutAccount;
+}
+
+/** Matches the Billing API: 6-20 digits once spaces, dots and dashes are removed. */
+export function normalizeBankAccountNumber(value: string) {
+  return value.replace(/[\s.-]/g, "");
+}
+
+export function parsePayoutAccountInput(value: unknown): PayoutAccountInput | null {
+  if (!isRecord(value)) return null;
+  const bankName = isString(value.bankName) ? value.bankName.trim() : "";
+  const accountNumber = isString(value.accountNumber) ? normalizeBankAccountNumber(value.accountNumber) : "";
+  const accountName = isString(value.accountName) ? value.accountName.trim() : "";
+  if (
+    !bankName || bankName.length > 100 ||
+    !/^\d{6,20}$/.test(accountNumber) ||
+    !accountName || accountName.length > 200
+  ) {
+    return null;
+  }
+
+  return { bankName, accountNumber, accountName };
 }

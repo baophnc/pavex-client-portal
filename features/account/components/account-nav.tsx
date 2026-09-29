@@ -3,6 +3,7 @@
 import {
   CreditCardIcon,
   MapPinnedIcon,
+  ScaleIcon,
   ShieldCheckIcon,
   StoreIcon,
   UserRoundIcon,
@@ -58,7 +59,10 @@ export function AccountNavigation() {
         )
       : []),
     ...(canReadBilling
-      ? [{ href: "/account/billing", label: "Hóa đơn", icon: CreditCardIcon }]
+      ? [
+          { href: "/account/settlements", label: "Đối soát", icon: ScaleIcon },
+          { href: "/account/billing", label: "Hóa đơn", icon: CreditCardIcon },
+        ]
       : []),
   ];
 

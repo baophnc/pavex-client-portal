@@ -7,10 +7,17 @@ import {
   type CustomerInvoice,
   type InvoiceListItem,
   type InvoiceStatus,
+  type PayoutAccount,
+  type PayoutAccountInput,
   type QrPaymentIntent,
+  type SettlementStatement,
+  type SettlementStatementDetail,
   parseCustomerInvoice,
   parseInvoiceList,
+  parsePayoutAccount,
   parseQrPaymentIntent,
+  parseSettlementStatementDetail,
+  parseSettlementStatements,
 } from "./contracts";
 
 async function readJson(response: Response) {
@@ -95,4 +102,75 @@ export async function createMyQrPayment(
   }
 
   return { ok: true, data: payment };
+}
+
+export async function getMyStatements(
+  accessToken: string,
+): Promise<BackendResult<SettlementStatement[]>> {
+  const response = await apiFetch("/api/v1/billing/statements", {
+    headers: bearer(accessToken),
+  });
+
+  if (!response.ok) return failureFrom(response);
+  const statements = parseSettlementStatements(await readJson(response));
+  if (!statements) {
+    throw new ApiClientError("invalid-response", "Invalid settlement statement list response.");
+  }
+
+  return { ok: true, data: statements };
+}
+
+export async function getMyStatement(
+  accessToken: string,
+  statementId: string,
+): Promise<BackendResult<SettlementStatementDetail>> {
+  const response = await apiFetch(
+    `/api/v1/billing/statements/${encodeURIComponent(statementId)}`,
+    { headers: bearer(accessToken) },
+  );
+
+  if (!response.ok) return failureFrom(response);
+  const statement = parseSettlementStatementDetail(await readJson(response));
+  if (!statement) {
+    throw new ApiClientError("invalid-response", "Invalid settlement statement response.");
+  }
+
+  return { ok: true, data: statement };
+}
+
+/** The merchant's payout account, or null when none is registered yet. */
+export async function getMyPayoutAccount(
+  accessToken: string,
+): Promise<BackendResult<PayoutAccount | null>> {
+  const response = await apiFetch("/api/v1/billing/payout-account", {
+    headers: bearer(accessToken),
+  });
+
+  if (response.status === 404) return { ok: true, data: null };
+  if (!response.ok) return failureFrom(response);
+  const account = parsePayoutAccount(await readJson(response));
+  if (!account) {
+    throw new ApiClientError("invalid-response", "Invalid payout account response.");
+  }
+
+  return { ok: true, data: account };
+}
+
+export async function updateMyPayoutAccount(
+  accessToken: string,
+  input: PayoutAccountInput,
+): Promise<BackendResult<PayoutAccount>> {
+  const response = await apiFetch("/api/v1/billing/payout-account", {
+    method: "PUT",
+    headers: bearer(accessToken),
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) return failureFrom(response);
+  const account = parsePayoutAccount(await readJson(response));
+  if (!account) {
+    throw new ApiClientError("invalid-response", "Invalid payout account response.");
+  }
+
+  return { ok: true, data: account };
 }
