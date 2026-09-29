@@ -50,6 +50,5 @@ pnpm build
 - Kotlin/Spring Boot remains the system of record and final authorization boundary.
 - Server-only API access uses `API_BASE_URL`.
 - Browser code does not receive access or refresh tokens.
-- Feature work is migrated incrementally from the local legacy reference.
-
-See [docs/rewrite-plan.md](docs/rewrite-plan.md) for the migration map, API boundary, branch workflow, and definition of done.
+For the whole system (backend, both portals, business rules, seed data, run guide), see
+`docs/PAVEX-TAI-LIEU-TONG-HOP.md` in the `pavex-backend` repository.
