@@ -20,6 +20,10 @@ function FeeRow({ label, value }: { label: string; value: number }) {
 }
 
 export function PricingFeeBreakdown({ option }: { option: PricingOption }) {
+  // Pricing rounds the total up to the next 1,000 VND, so it can exceed the itemised fees.
+  const rounding = option.total - (
+    option.baseFee + option.additionalWeightFee + option.areaSurcharge + option.codFee + option.insuranceFee
+  );
   return (
     <dl className="grid gap-2.5">
       <FeeRow label="Phí cơ bản" value={option.baseFee} />
@@ -27,6 +31,7 @@ export function PricingFeeBreakdown({ option }: { option: PricingOption }) {
       <FeeRow label="Phụ phí khu vực" value={option.areaSurcharge} />
       <FeeRow label="Phí dịch vụ thu hộ" value={option.codFee} />
       <FeeRow label="Phí bảo hiểm" value={option.insuranceFee} />
+      {rounding !== 0 ? <FeeRow label="Làm tròn lên 1.000 ₫" value={rounding} /> : null}
       <div className="mt-1 flex items-center justify-between gap-4 border-t pt-3 text-sm">
         <dt className="font-black">Tổng cước</dt>
         <dd className="font-heading text-base font-black text-primary tabular-nums">

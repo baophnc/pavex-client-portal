@@ -24,6 +24,10 @@ const pricingMessages: Record<string, string> = {
     "Tỉnh/thành và phường/xã không khớp nhau. Vui lòng chọn lại địa điểm.",
   location_not_covered:
     "Pavex chưa hỗ trợ một trong hai địa điểm bạn đã chọn.",
+  origin_not_covered:
+    "Pavex chưa nhận hàng tại phường/xã gửi này. Hãy chọn địa chỉ gửi khác.",
+  destination_not_covered:
+    "Pavex chưa giao hàng đến phường/xã của người nhận.",
   parcel_required: "Vui lòng nhập ít nhất một kiện hàng.",
   active_rate_plan_not_found:
     "Hiện chưa có bảng giá đang áp dụng. Vui lòng thử lại sau.",
