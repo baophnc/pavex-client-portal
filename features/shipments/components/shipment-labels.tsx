@@ -14,6 +14,7 @@ import {
   ShipmentRequestError,
   getShipmentLabelSet,
 } from "@/features/shipments/api/shipments";
+import { Barcode } from "@/features/shipments/components/barcode";
 import { QrCode } from "@/features/shipments/components/qr-code";
 import type { ShipmentLabels as ShipmentLabelsData } from "@/lib/shipments/label-contracts";
 import { formatCurrency, shipmentServiceLevelLabels } from "@/lib/shipments/presentation";
@@ -38,6 +39,11 @@ function LabelCard({
           <p className="text-xs font-bold uppercase">Kiện</p>
           <p className="text-2xl font-black">{label.sequence}/{total}</p>
         </div>
+      </div>
+
+      <div className="flex flex-col items-center border-b-2 border-black px-5 py-4">
+        <Barcode value={label.parcelCode} label={`Mã vạch kiện ${label.parcelCode}`} />
+        <p className="mt-1 font-mono text-sm font-black tracking-[0.08em]">{label.parcelCode}</p>
       </div>
 
       <div className="grid gap-5 p-5 sm:grid-cols-[1fr_auto]">
