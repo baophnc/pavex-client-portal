@@ -12,13 +12,15 @@ import {
 } from "@/lib/shipments/contracts";
 import { type ShipmentLabels, parseShipmentLabels } from "@/lib/shipments/label-contracts";
 
-type ErrorPayload = { error?: { code?: unknown; message?: unknown } };
+type ErrorPayload = { error?: { code?: unknown; message?: unknown; trackingCode?: unknown } };
 
 export class ShipmentRequestError extends Error {
   constructor(
     message: string,
     public readonly code: string,
     public readonly status: number,
+    /** The other shipment involved, e.g. the one already using a merchant reference. */
+    public readonly trackingCode?: string,
   ) {
     super(message);
     this.name = "ShipmentRequestError";
@@ -55,6 +57,7 @@ async function request(path: string, init?: RequestInit) {
         ? error.error.code
         : "REQUEST_FAILED",
       response.status,
+      typeof error?.error?.trackingCode === "string" ? error.error.trackingCode : undefined,
     );
   }
 
@@ -77,9 +80,11 @@ export async function lookupTracking(code: string): Promise<PublicTracking> {
 export async function listShipments(options: {
   status?: ShipmentStatus;
   cursor?: string;
+  query?: string;
 } = {}): Promise<ShipmentPage> {
   const search = new URLSearchParams();
   if (options.status) search.set("status", options.status);
+  if (options.query) search.set("q", options.query);
   if (options.cursor) search.set("cursor", options.cursor);
   const suffix = search.size ? `?${search}` : "";
   const payload = record(await request(`/api/shipments${suffix}`));

@@ -1,23 +1,28 @@
+import { shipmentServiceLevels, type ShipmentServiceLevel } from "./contracts";
+
 export type ParcelLabel = {
-  parcelId: string;
   parcelCode: string;
   sequence: number;
-  trackingCode: string;
-  serviceLevel: string;
+  serviceLevel: ShipmentServiceLevel;
   senderName: string;
   senderPhone: string;
   senderAddress: string;
   recipientName: string;
   recipientPhone: string;
   recipientAddress: string;
-  codAmount: number;
+  destinationHubCode: string;
+  chargeableWeightKg: number;
+  isFragile: boolean;
+  /** Collected once for the whole shipment, on the first parcel delivered. */
+  amountToCollect: number;
+  note: string | null;
   qrPayload: string;
 };
 
 export type ShipmentLabels = {
-  shipmentId: string;
   trackingCode: string;
-  shipmentVersion: number;
+  parcelCount: number;
+  amountToCollect: number;
   parcels: ParcelLabel[];
 };
 
@@ -29,10 +34,6 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-function isUuid(value: unknown): value is string {
-  return isString(value) && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-}
-
 function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -40,18 +41,21 @@ function isNumber(value: unknown): value is number {
 function parseParcelLabel(value: unknown): ParcelLabel | null {
   if (
     !isRecord(value) ||
-    !isUuid(value.parcelId) ||
     !isString(value.parcelCode) ||
     !Number.isInteger(value.sequence) ||
-    !isString(value.trackingCode) ||
     !isString(value.serviceLevel) ||
+    !shipmentServiceLevels.includes(value.serviceLevel as ShipmentServiceLevel) ||
     !isString(value.senderName) ||
     !isString(value.senderPhone) ||
     !isString(value.senderAddress) ||
     !isString(value.recipientName) ||
     !isString(value.recipientPhone) ||
     !isString(value.recipientAddress) ||
-    !isNumber(value.codAmount) ||
+    !isString(value.destinationHubCode) ||
+    !isNumber(value.chargeableWeightKg) ||
+    typeof value.isFragile !== "boolean" ||
+    !isNumber(value.amountToCollect) ||
+    !(value.note === null || isString(value.note)) ||
     !isString(value.qrPayload) ||
     value.qrPayload.length === 0 ||
     value.qrPayload.length > 512
@@ -63,9 +67,9 @@ function parseParcelLabel(value: unknown): ParcelLabel | null {
 export function parseShipmentLabels(value: unknown): ShipmentLabels | null {
   if (
     !isRecord(value) ||
-    !isUuid(value.shipmentId) ||
     !isString(value.trackingCode) ||
-    !isNumber(value.shipmentVersion) ||
+    !Number.isInteger(value.parcelCount) ||
+    !isNumber(value.amountToCollect) ||
     !Array.isArray(value.parcels)
   ) return null;
 
@@ -73,9 +77,9 @@ export function parseShipmentLabels(value: unknown): ShipmentLabels | null {
   if (!parcels.every((parcel): parcel is ParcelLabel => parcel !== null)) return null;
 
   return {
-    shipmentId: value.shipmentId,
     trackingCode: value.trackingCode,
-    shipmentVersion: value.shipmentVersion,
+    parcelCount: value.parcelCount as number,
+    amountToCollect: value.amountToCollect,
     parcels,
   };
 }

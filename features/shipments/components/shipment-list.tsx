@@ -8,11 +8,14 @@ import {
   PackageOpenIcon,
   PlusIcon,
   RefreshCwIcon,
+  SearchIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ShipmentRequestError,
   listShipments,
@@ -43,7 +46,7 @@ function StatusBadge({ status }: { status: ShipmentStatus }) {
       status === "CANCELLED" && "bg-destructive/10 text-destructive",
       status !== "DELIVERED" && status !== "CANCELLED" && "bg-primary/10 text-primary",
     )}>
-      {shipmentStatusLabels[status]}
+      {shipmentStatusLabels[status] ?? status}
     </span>
   );
 }
@@ -67,13 +70,11 @@ function ShipmentCard({ shipment }: { shipment: ShipmentSummary }) {
         <Metric label="Dịch vụ" value={shipmentServiceLevelLabels[shipment.serviceLevel]} />
         <Metric label="Số kiện" value={`${shipment.parcelCount}`} />
         <Metric label="Cước" value={formatCurrency(shipment.shippingFee)} />
-        <Metric label="COD" value={formatCurrency(shipment.codAmount)} />
+        <Metric label="Thu người nhận" value={formatCurrency(shipment.amountToCollect)} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span title={`${shipment.originHubName} → ${shipment.destinationHubName}`}>
-          {shipment.originHubCode} → {shipment.destinationHubCode}
-        </span>
+        <span>{shipment.originHubName} → {shipment.destinationHubName}</span>
         <Link href={`/shipments/${shipment.trackingCode}`} className="inline-flex items-center gap-1 font-bold text-primary">
           Xem chi tiết <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -93,6 +94,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 export function ShipmentList() {
   const [status, setStatus] = useState<ShipmentStatus | "">("");
+  const [searchText, setSearchText] = useState("");
+  const [query, setQuery] = useState("");
   const [items, setItems] = useState<ShipmentSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -105,7 +108,7 @@ export function ShipmentList() {
     setError(null);
 
     try {
-      const page = await listShipments({ status: status || undefined, cursor });
+      const page = await listShipments({ status: status || undefined, cursor, query: query || undefined });
       setItems((current) => cursor ? [...current, ...page.items] : page.items);
       setNextCursor(page.nextCursor);
     } catch (reason) {
@@ -117,12 +120,12 @@ export function ShipmentList() {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  }, [status]);
+  }, [status, query]);
 
   useEffect(() => {
     let cancelled = false;
 
-    void listShipments({ status: status || undefined })
+    void listShipments({ status: status || undefined, query: query || undefined })
       .then((page) => {
         if (!cancelled) {
           setItems(page.items);
@@ -143,16 +146,26 @@ export function ShipmentList() {
       });
 
     return () => { cancelled = true; };
-  }, [status]);
+  }, [status, query]);
 
-  function changeStatus(nextStatus: ShipmentStatus | "") {
-    if (nextStatus === status) return;
-
+  function resetResults() {
     setIsLoading(true);
     setError(null);
     setItems([]);
     setNextCursor(null);
+  }
+
+  function changeStatus(nextStatus: ShipmentStatus | "") {
+    if (nextStatus === status) return;
+    resetResults();
     setStatus(nextStatus);
+  }
+
+  function changeQuery(nextQuery: string) {
+    const trimmed = nextQuery.trim();
+    if (trimmed === query) return;
+    resetResults();
+    setQuery(trimmed);
   }
 
   return (
@@ -174,6 +187,46 @@ export function ShipmentList() {
           <PlusIcon /> Tạo vận đơn
         </Link>
       </div>
+
+      <form
+        role="search"
+        className="mt-4 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          changeQuery(searchText);
+        }}
+      >
+        <div className="relative flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Tìm vận đơn"
+            value={searchText}
+            maxLength={100}
+            className="h-10 pl-9"
+            placeholder="Mã vận đơn, mã đơn của shop, tên hoặc SĐT người nhận"
+            onChange={(event) => {
+              setSearchText(event.target.value);
+              // Clearing the box shows every shipment again without another Enter.
+              if (!event.target.value.trim()) changeQuery("");
+            }}
+          />
+        </div>
+        <Button type="submit" variant="outline" className="h-10">Tìm</Button>
+        {query ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-10"
+            onClick={() => {
+              setSearchText("");
+              changeQuery("");
+            }}
+          >
+            <XIcon /> Bỏ lọc
+          </Button>
+        ) : null}
+      </form>
 
       {isLoading ? (
         <div className="mt-8 flex items-center justify-center rounded-3xl border bg-card py-20 text-muted-foreground">
@@ -215,7 +268,13 @@ export function ShipmentList() {
         <div className="mt-8 rounded-3xl border bg-card py-16 text-center">
           <BoxIcon className="mx-auto size-10 text-muted-foreground" />
           <h2 className="mt-4 font-heading text-xl font-black">Chưa có vận đơn phù hợp</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Tạo vận đơn đầu tiên để bắt đầu giao hàng cùng Pavex.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {query
+              ? `Không tìm thấy vận đơn nào khớp “${query}”. Hãy thử mã vận đơn đầy đủ hoặc số điện thoại người nhận.`
+              : status
+                ? "Không có vận đơn nào ở trạng thái này."
+                : "Tạo vận đơn đầu tiên để bắt đầu giao hàng cùng Pavex."}
+          </p>
         </div>
       )}
     </div>

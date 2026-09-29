@@ -16,15 +16,23 @@ import {
 } from "@/features/shipments/api/shipments";
 import { QrCode } from "@/features/shipments/components/qr-code";
 import type { ShipmentLabels as ShipmentLabelsData } from "@/lib/shipments/label-contracts";
-import { formatCurrency } from "@/lib/shipments/presentation";
+import { formatCurrency, shipmentServiceLevelLabels } from "@/lib/shipments/presentation";
 
-function LabelCard({ label, total }: { label: ShipmentLabelsData["parcels"][number]; total: number }) {
+function LabelCard({
+  label,
+  trackingCode,
+  total,
+}: {
+  label: ShipmentLabelsData["parcels"][number];
+  trackingCode: string;
+  total: number;
+}) {
   return (
     <article className="break-inside-avoid overflow-hidden rounded-2xl border-2 border-foreground bg-white text-black shadow-sm print:rounded-none print:shadow-none">
       <div className="flex items-center justify-between gap-4 border-b-2 border-black px-5 py-4">
         <div>
           <p className="text-xs font-black tracking-[0.16em] uppercase">Pavex Express</p>
-          <p className="mt-1 font-mono text-xl font-black">{label.trackingCode}</p>
+          <p className="mt-1 font-mono text-xl font-black">{trackingCode}</p>
         </div>
         <div className="text-right">
           <p className="text-xs font-bold uppercase">Kiện</p>
@@ -46,10 +54,22 @@ function LabelCard({ label, total }: { label: ShipmentLabelsData["parcels"][numb
             <p className="font-bold">{label.recipientPhone}</p>
             <p className="mt-1 text-sm leading-5">{label.recipientAddress}</p>
           </section>
-          <div className="grid grid-cols-2 gap-3 border-t border-black/20 pt-4 text-sm">
-            <div><p className="text-xs uppercase">Dịch vụ</p><p className="font-black">{label.serviceLevel}</p></div>
-            <div><p className="text-xs uppercase">COD</p><p className="font-black">{formatCurrency(label.codAmount)}</p></div>
+          <div className="grid grid-cols-3 gap-3 border-t border-black/20 pt-4 text-sm">
+            <div><p className="text-xs uppercase">Dịch vụ</p><p className="font-black">{shipmentServiceLevelLabels[label.serviceLevel]}</p></div>
+            <div><p className="text-xs uppercase">Tính cước</p><p className="font-black">{label.chargeableWeightKg} kg</p></div>
+            <div><p className="text-xs uppercase">Bưu cục phát</p><p className="font-mono font-black">{label.destinationHubCode}</p></div>
           </div>
+          <section className="rounded-lg border-2 border-black px-3 py-2">
+            <p className="text-[0.65rem] font-black tracking-[0.14em] uppercase">Thu người nhận</p>
+            <p className="text-2xl font-black">{formatCurrency(label.amountToCollect)}</p>
+            {total > 1 ? (
+              <p className="text-xs font-bold">
+                {label.amountToCollect > 0 ? `Thu một lần cho cả ${total} kiện` : `Vận đơn ${total} kiện`}
+              </p>
+            ) : null}
+          </section>
+          {label.isFragile ? <p className="text-center text-sm font-black tracking-[0.14em] uppercase">Hàng dễ vỡ</p> : null}
+          {label.note ? <p className="border-t border-black/20 pt-3 text-xs leading-5"><strong>Ghi chú:</strong> {label.note}</p> : null}
         </div>
         <div className="flex flex-col items-center justify-center">
           <QrCode value={label.qrPayload} label={`QR kiện ${label.parcelCode}`} />
@@ -127,14 +147,16 @@ export function ShipmentLabels({ shipmentId }: { shipmentId: string }) {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <p className="font-mono text-sm font-black text-primary">{labels.trackingCode}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{labels.parcels.length} nhãn · phiên bản vận đơn {labels.shipmentVersion}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {labels.parcelCount} nhãn · thu người nhận {formatCurrency(labels.amountToCollect)}
+          </p>
         </div>
         <Button type="button" size="lg" onClick={() => window.print()}><PrinterIcon /> In tất cả nhãn</Button>
       </div>
       <div className="grid gap-6 lg:grid-cols-2 print:block">
         {labels.parcels.map((label) => (
-          <div key={label.parcelId} className="print:mb-0 print:break-after-page last:print:break-after-auto">
-            <LabelCard label={label} total={labels.parcels.length} />
+          <div key={label.parcelCode} className="print:mb-0 print:break-after-page last:print:break-after-auto">
+            <LabelCard label={label} trackingCode={labels.trackingCode} total={labels.parcelCount} />
           </div>
         ))}
       </div>

@@ -31,11 +31,12 @@ import {
   formatDateTime,
   goodsCategoryLabels,
   parcelStatusLabels,
+  shipmentCollectionStatusLabels,
   shipmentLifecycleStatusLabels,
-  shipmentRoutingStatusLabels,
   shipmentServiceLevelLabels,
   shipmentStatusLabels,
 } from "@/lib/shipments/presentation";
+import { cn } from "@/lib/utils";
 
 function AddressCard({ title, address }: { title: string; address: ShipmentAddress }) {
   return (
@@ -63,6 +64,44 @@ function Row({ label, value }: { label: string; value: string }) {
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
+  );
+}
+
+function CollectionSection({ shipment }: { shipment: Shipment }) {
+  const { collection } = shipment;
+  return (
+    <section className="rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <CircleDollarSignIcon className="size-5 text-primary" />
+          <h2 className="font-heading text-xl font-black">Thu tiền</h2>
+        </div>
+        <span className={cn(
+          "rounded-full px-3 py-1 text-xs font-black",
+          collection.status === "COLLECTED" && "bg-emerald-100 text-emerald-700",
+          collection.status === "PENDING" && "bg-primary/10 text-primary",
+          (collection.status === "NOT_REQUIRED" || collection.status === "VOIDED") && "bg-muted text-muted-foreground",
+        )}>
+          {shipmentCollectionStatusLabels[collection.status] ?? collection.status}
+        </span>
+      </div>
+      <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <InfoBox label="Người nhận trả" value={formatCurrency(collection.amountToCollect)} />
+        <InfoBox label="Trong đó tiền thu hộ" value={formatCurrency(collection.codAmount)} />
+        <InfoBox label="Trong đó cước người nhận trả" value={formatCurrency(collection.recipientShippingFee)} />
+        <InfoBox label="Merchant trả cước" value={formatCurrency(collection.merchantShippingFee)} />
+      </dl>
+      {collection.collectedAmount !== null && collection.collectedAt ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Bưu tá đã thu {formatCurrency(collection.collectedAmount)} lúc {formatDateTime(collection.collectedAt)}.
+        </p>
+      ) : collection.status === "PENDING" ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Bưu tá thu một lần khi giao thành công kiện đầu tiên.
+          {shipment.shippingFeePayer === "RECIPIENT" ? " Nếu phải hoàn hàng, cước chuyển sang merchant." : ""}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -115,7 +154,7 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
           </div>
           <div className="sm:text-right">
             <p className="text-xs font-black tracking-[0.14em] text-muted-foreground uppercase">Trạng thái</p>
-            <p className="mt-2 font-heading text-xl font-black text-primary">{shipmentStatusLabels[shipment.status]}</p>
+            <p className="mt-2 font-heading text-xl font-black text-primary">{shipmentStatusLabels[shipment.status] ?? shipment.status}</p>
             <Link href={`/tracking?code=${shipment.trackingCode}`} className="mt-2 inline-block text-sm font-bold text-primary hover:underline">
               Mở trang tracking
             </Link>
@@ -124,7 +163,7 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
         <div className="grid gap-4 border-t p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-4">
           <Metric icon={TruckIcon} label="Dịch vụ" value={shipmentServiceLevelLabels[shipment.pricing.serviceLevel]} />
           <Metric icon={CircleDollarSignIcon} label="Cước vận chuyển" value={formatCurrency(shipment.pricing.shippingFee)} />
-          <Metric icon={PackageCheckIcon} label="Thu hộ COD" value={formatCurrency(shipment.pricing.codAmount)} />
+          <Metric icon={PackageCheckIcon} label="Thu người nhận" value={formatCurrency(shipment.collection.amountToCollect)} />
           <Metric icon={CalendarClockIcon} label="Thời gian dự kiến" value={`${shipment.pricing.estimatedMinDays}–${shipment.pricing.estimatedMaxDays} ngày`} />
         </div>
       </section>
@@ -137,7 +176,7 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
       <section className="rounded-3xl border bg-card p-5 sm:p-6">
         <h2 className="font-heading text-xl font-black">Thông tin vận đơn</h2>
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-          <InfoBox label="Mã tham chiếu Merchant" value={shipment.merchantReference || "Chưa có"} />
+          <InfoBox label="Mã đơn của shop" value={shipment.merchantReference || "Chưa có"} />
           <InfoBox label="Người trả cước" value={shipment.shippingFeePayer === "SENDER" ? "Người gửi" : "Người nhận"} />
           <InfoBox label="Ghi chú" value={shipment.note || "Chưa có ghi chú"} wide />
           {shipment.cancellationReason ? (
@@ -146,19 +185,17 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
         </dl>
       </section>
 
+      <CollectionSection shipment={shipment} />
+
       <section className="rounded-3xl border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <RouteIcon className="size-5 text-primary" />
-          <h2 className="font-heading text-xl font-black">Phân tuyến hub</h2>
+          <h2 className="font-heading text-xl font-black">Bưu cục phụ trách</h2>
         </div>
+        {/* Merchants only need to know which offices handle the parcel, not the routing internals. */}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Hub label="Hub gửi" code={shipment.routing.originHubCode} name={shipment.routing.originHubName} />
-          <Hub label="Hub nhận" code={shipment.routing.destinationHubCode} name={shipment.routing.destinationHubName} />
-        </div>
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-          <InfoBox label="Trạng thái tuyến" value={shipmentRoutingStatusLabels[shipment.routing.status]} />
-          <InfoBox label="Tổng tải giữ chỗ" value={`${shipment.routing.reservedWeightKg} kg`} />
-          <InfoBox label="Khoảng cách" value={shipment.routing.distanceKm === null ? "Chưa có" : `${shipment.routing.distanceKm} km`} />
+          <Office label="Bưu cục nhận hàng" name={shipment.routing.originHubName} />
+          <Office label="Bưu cục giao hàng" name={shipment.routing.destinationHubName} />
         </div>
       </section>
 
@@ -175,10 +212,10 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
                   <button type="button" className="font-mono text-sm font-black text-primary hover:underline" onClick={() => void copyCode(parcel.code)}>{parcel.code}</button>
                   <p className="mt-1 text-sm font-bold">{parcel.description}</p>
                 </div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{parcelStatusLabels[parcel.status]}</span>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{parcelStatusLabels[parcel.status] ?? parcel.status}</span>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                <SmallMetric label="Loại" value={goodsCategoryLabels[parcel.category]} />
+                <SmallMetric label="Loại" value={goodsCategoryLabels[parcel.category] ?? parcel.category} />
                 <SmallMetric label="Số lượng" value={`${parcel.quantity}`} />
                 <SmallMetric label="Tính cước" value={`${parcel.chargeableWeightKg} kg`} />
                 <SmallMetric label="Kích thước" value={`${parcel.lengthCm}×${parcel.widthCm}×${parcel.heightCm}`} />
@@ -197,7 +234,7 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
                 {index < events.length - 1 ? <span className="absolute top-10 bottom-0 left-[1.22rem] w-px bg-border" /> : null}
                 <span className="relative z-10 flex size-10 items-center justify-center rounded-full border bg-background text-primary"><MapPinIcon className="size-4" /></span>
                 <div className="pt-1">
-                  <p className="font-bold">{shipmentStatusLabels[event.status]}</p>
+                  <p className="font-bold">{shipmentStatusLabels[event.status] ?? event.status}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {formatDateTime(event.occurredAt)}
@@ -244,8 +281,8 @@ function Metric({ icon: Icon, label, value }: { icon: typeof TruckIcon; label: s
   return <div className="rounded-2xl border bg-background p-4"><Icon className="size-5 text-primary" /><p className="mt-3 text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-black">{value}</p></div>;
 }
 
-function Hub({ label, code, name }: { label: string; code: string; name: string }) {
-  return <div className="rounded-2xl bg-muted p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-bold">{name}</p><p className="mt-1 break-all font-mono text-xs text-primary">{code}</p></div>;
+function Office({ label, name }: { label: string; name: string }) {
+  return <div className="rounded-2xl bg-muted p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-bold">{name}</p></div>;
 }
 
 function InfoBox({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {

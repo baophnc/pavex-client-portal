@@ -1,3 +1,5 @@
+import { isShipmentPhone, normalizeShipmentPhone } from "./phone";
+
 export const shipmentStatuses = [
   "AWAITING_PICKUP",
   "PICKED_UP",
@@ -17,10 +19,22 @@ export const shipmentLifecycleStatuses = ["ACTIVE", "COMPLETED", "CANCELLED"] as
 export const shipmentServiceLevels = ["STANDARD", "EXPRESS"] as const;
 export const shipmentRoutingStatuses = ["UNPLANNED", "RESERVED", "IN_TRANSIT", "CONSUMED", "RELEASED"] as const;
 export const shipmentCoverageTiers = ["STANDARD", "REMOTE", "ISLAND"] as const;
-export const shipmentPricingZones = ["SAME_SERVICE_AREA", "SAME_REGION", "CROSS_REGION"] as const;
-export const parcelStatuses = shipmentStatuses.filter(
-  (status) => status !== "PARTIALLY_DELIVERED",
-);
+export const shipmentPricingZones = ["SAME_PROVINCE", "SAME_REGION", "CROSS_REGION"] as const;
+export const shipmentCollectionStatuses = ["NOT_REQUIRED", "PENDING", "COLLECTED", "VOIDED"] as const;
+export const parcelStatuses = [
+  "AWAITING_PICKUP",
+  "PICKED_UP",
+  "AT_ORIGIN_HUB",
+  "IN_TRANSIT",
+  "AT_TRANSIT_HUB",
+  "AT_DESTINATION_HUB",
+  "OUT_FOR_DELIVERY",
+  "DELIVERY_FAILED",
+  "DELIVERED",
+  "RETURNING",
+  "RETURNED",
+  "CANCELLED",
+] as const;
 export const goodsCategories = [
   "DOCUMENTS",
   "APPAREL",
@@ -38,6 +52,7 @@ export type ShipmentServiceLevel = (typeof shipmentServiceLevels)[number];
 export type ShipmentRoutingStatus = (typeof shipmentRoutingStatuses)[number];
 export type ShipmentCoverageTier = (typeof shipmentCoverageTiers)[number];
 export type ShipmentPricingZone = (typeof shipmentPricingZones)[number];
+export type ShipmentCollectionStatus = (typeof shipmentCollectionStatuses)[number];
 export type ParcelStatus = (typeof parcelStatuses)[number];
 export type GoodsCategory = (typeof goodsCategories)[number];
 export type ShippingFeePayer = "SENDER" | "RECIPIENT";
@@ -60,7 +75,8 @@ export type ParcelContentsInput = {
 export type CreateShipmentInput = {
   quoteId: string;
   merchantReference: string | null;
-  sender: ShipmentAddressInput;
+  /** The sender is one of the merchant's saved pickup addresses; the backend builds it. */
+  pickupAddressId: string;
   recipient: ShipmentAddressInput;
   shippingFeePayer: ShippingFeePayer;
   parcels: ParcelContentsInput[];
@@ -88,6 +104,20 @@ export type ShipmentPricing = {
   declaredValue: number;
   estimatedMinDays: number;
   estimatedMaxDays: number;
+};
+
+/**
+ * What the courier collects from the recipient (COD plus the shipping fee when the recipient pays)
+ * and the shipping fee charged to the merchant.
+ */
+export type ShipmentCollection = {
+  status: ShipmentCollectionStatus;
+  amountToCollect: number;
+  codAmount: number;
+  recipientShippingFee: number;
+  merchantShippingFee: number;
+  collectedAmount: number | null;
+  collectedAt: string | null;
 };
 
 export type ShipmentRouting = {
@@ -129,6 +159,7 @@ export type ShipmentCreated = {
   recipient: ShipmentAddress;
   shippingFeePayer: ShippingFeePayer;
   pricing: ShipmentPricing;
+  collection: ShipmentCollection;
   routing: ShipmentRouting;
   parcels: Parcel[];
   note: string | null;
@@ -142,6 +173,7 @@ export type ShipmentSummary = {
   serviceLevel: ShipmentServiceLevel;
   shippingFee: number;
   codAmount: number;
+  amountToCollect: number;
   destinationProvinceCode: string;
   destinationProvinceName: string;
   destinationWardCode: string;
@@ -178,6 +210,7 @@ export type Shipment = {
   recipient: ShipmentAddress;
   shippingFeePayer: ShippingFeePayer;
   pricing: ShipmentPricing;
+  collection: ShipmentCollection;
   routing: ShipmentRouting;
   parcels: Parcel[];
   timeline: ShipmentTimelineEvent[];
@@ -251,6 +284,14 @@ function isUuid(value: unknown): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+/**
+ * Display-only codes (statuses, zones, tiers, categories) accept any well-formed value, so a
+ * status added in the backend shows its raw code instead of failing the whole page.
+ */
+function isCode(value: unknown): value is string {
+  return isString(value) && /^[A-Z][A-Z0-9_]{0,59}$/.test(value);
+}
+
 function oneOf<T extends readonly string[]>(values: T, value: unknown): value is T[number] {
   return isString(value) && values.includes(value as T[number]);
 }
@@ -282,11 +323,26 @@ function parsePricing(value: unknown): ShipmentPricing | null {
     !isString(value.rateVersion) ||
     !isString(value.currency) ||
     !oneOf(shipmentServiceLevels, value.serviceLevel) ||
-    !oneOf(shipmentPricingZones, value.pricingZone) ||
+    !isCode(value.pricingZone) ||
     !numberFields.every((field) => isNumber(value[field]))
   ) return null;
 
   return value as ShipmentPricing;
+}
+
+function parseCollection(value: unknown): ShipmentCollection | null {
+  if (
+    !isRecord(value) ||
+    !isCode(value.status) ||
+    !isNumber(value.amountToCollect) ||
+    !isNumber(value.codAmount) ||
+    !isNumber(value.recipientShippingFee) ||
+    !isNumber(value.merchantShippingFee) ||
+    !isNullableNumber(value.collectedAmount) ||
+    !isNullableDate(value.collectedAt)
+  ) return null;
+
+  return value as ShipmentCollection;
 }
 
 function parseRouting(value: unknown): ShipmentRouting | null {
@@ -294,16 +350,16 @@ function parseRouting(value: unknown): ShipmentRouting | null {
     !isRecord(value) ||
     !isString(value.originHubCode) ||
     !isString(value.originHubName) ||
-    !oneOf(shipmentCoverageTiers, value.originCoverageTier) ||
+    !isCode(value.originCoverageTier) ||
     !isString(value.destinationHubCode) ||
     !isString(value.destinationHubName) ||
-    !oneOf(shipmentCoverageTiers, value.destinationCoverageTier) ||
+    !isCode(value.destinationCoverageTier) ||
     !Number.isInteger(value.routeRevision) ||
     !isNumber(value.reservedWeightKg) ||
     !isNullableDate(value.estimatedDeliveryAt) ||
     !isNullableNumber(value.estimatedTransitMinutes) ||
     !isNullableNumber(value.distanceKm) ||
-    !oneOf(shipmentRoutingStatuses, value.status)
+    !isCode(value.status)
   ) return null;
 
   return value as ShipmentRouting;
@@ -320,9 +376,9 @@ function parseParcel(value: unknown): Parcel | null {
     !isString(value.code) ||
     !isString(value.description) ||
     !numberFields.every((field) => isNumber(value[field])) ||
-    !oneOf(goodsCategories, value.category) ||
+    !isCode(value.category) ||
     typeof value.isFragile !== "boolean" ||
-    !oneOf(parcelStatuses, value.status)
+    !isCode(value.status)
   ) return null;
 
   return value as Parcel;
@@ -333,16 +389,17 @@ export function parseShipmentCreated(value: unknown): ShipmentCreated | null {
   const sender = parseAddress(value.sender);
   const recipient = parseAddress(value.recipient);
   const pricing = parsePricing(value.pricing);
+  const collection = parseCollection(value.collection);
   const routing = parseRouting(value.routing);
   const parcels = Array.isArray(value.parcels) ? value.parcels.map(parseParcel) : [];
 
   if (
     !isString(value.trackingCode) ||
     !isNullableString(value.merchantReference) ||
-    !oneOf(shipmentStatuses, value.status) ||
+    !isCode(value.status) ||
     !sender || !recipient ||
     (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") ||
-    !pricing || !routing ||
+    !pricing || !collection || !routing ||
     !Array.isArray(value.parcels) ||
     !parcels.every((parcel): parcel is Parcel => parcel !== null) ||
     !isNullableString(value.note) ||
@@ -352,11 +409,12 @@ export function parseShipmentCreated(value: unknown): ShipmentCreated | null {
   return {
     trackingCode: value.trackingCode,
     merchantReference: value.merchantReference,
-    status: value.status,
+    status: value.status as ShipmentStatus,
     sender,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
     pricing,
+    collection,
     routing,
     parcels,
     note: value.note,
@@ -369,10 +427,11 @@ function parseShipmentSummary(value: unknown): ShipmentSummary | null {
     !isRecord(value) ||
     !isString(value.trackingCode) ||
     !isNullableString(value.merchantReference) ||
-    !oneOf(shipmentStatuses, value.status) ||
+    !isCode(value.status) ||
     !oneOf(shipmentServiceLevels, value.serviceLevel) ||
     !isNumber(value.shippingFee) ||
     !isNumber(value.codAmount) ||
+    !isNumber(value.amountToCollect) ||
     !isString(value.destinationProvinceCode) ||
     !isString(value.destinationProvinceName) ||
     !isString(value.destinationWardCode) ||
@@ -402,7 +461,7 @@ export function parseShipmentPage(value: unknown): ShipmentPage | null {
 function parseTimelineEvent(value: unknown): ShipmentTimelineEvent | null {
   if (
     !isRecord(value) ||
-    !oneOf(shipmentStatuses, value.status) ||
+    !isCode(value.status) ||
     !isString(value.code) ||
     !isString(value.description) ||
     !isNullableString(value.parcelCode) ||
@@ -417,6 +476,7 @@ export function parseShipment(value: unknown): Shipment | null {
   const sender = parseAddress(value.sender);
   const recipient = parseAddress(value.recipient);
   const pricing = parsePricing(value.pricing);
+  const collection = parseCollection(value.collection);
   const routing = parseRouting(value.routing);
   const parcels = Array.isArray(value.parcels) ? value.parcels.map(parseParcel) : [];
   const timeline = Array.isArray(value.timeline) ? value.timeline.map(parseTimelineEvent) : [];
@@ -424,11 +484,11 @@ export function parseShipment(value: unknown): Shipment | null {
   if (
     !isString(value.trackingCode) ||
     !isNullableString(value.merchantReference) ||
-    !oneOf(shipmentStatuses, value.status) ||
+    !isCode(value.status) ||
     !oneOf(shipmentLifecycleStatuses, value.lifecycleStatus) ||
     !sender || !recipient ||
     (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") ||
-    !pricing || !routing ||
+    !pricing || !collection || !routing ||
     !Array.isArray(value.parcels) ||
     !parcels.every((parcel): parcel is Parcel => parcel !== null) ||
     !Array.isArray(value.timeline) ||
@@ -444,12 +504,13 @@ export function parseShipment(value: unknown): Shipment | null {
   return {
     trackingCode: value.trackingCode,
     merchantReference: value.merchantReference,
-    status: value.status,
+    status: value.status as ShipmentStatus,
     lifecycleStatus: value.lifecycleStatus,
     sender,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
     pricing,
+    collection,
     routing,
     parcels,
     timeline,
@@ -487,7 +548,7 @@ export function parsePublicTracking(value: unknown): PublicTracking | null {
   const timeline = value.timeline.map((item) => {
     if (
       !isRecord(item) ||
-      !oneOf(shipmentStatuses, item.status) ||
+      !isCode(item.status) ||
       !isString(item.description) ||
       !isNullableString(item.locationName) ||
       !isDate(item.occurredAt)
@@ -509,7 +570,7 @@ function parseInputAddress(value: unknown): ShipmentAddressInput | null {
     !isRecord(value) ||
     !validText(value.contactName, 120) ||
     !isString(value.contactPhone) ||
-    !/^0\d{9}$/.test(value.contactPhone.trim()) ||
+    !isShipmentPhone(value.contactPhone) ||
     !validText(value.addressLine, 500) ||
     !validText(value.provinceCode, 20) ||
     !validText(value.wardCode, 20)
@@ -517,7 +578,7 @@ function parseInputAddress(value: unknown): ShipmentAddressInput | null {
 
   return {
     contactName: value.contactName.trim(),
-    contactPhone: value.contactPhone.trim(),
+    contactPhone: normalizeShipmentPhone(value.contactPhone),
     addressLine: value.addressLine.trim(),
     provinceCode: value.provinceCode.trim(),
     wardCode: value.wardCode.trim(),
@@ -525,10 +586,9 @@ function parseInputAddress(value: unknown): ShipmentAddressInput | null {
 }
 
 export function parseCreateShipmentInput(value: unknown): CreateShipmentInput | null {
-  if (!isRecord(value) || !isUuid(value.quoteId)) return null;
-  const sender = parseInputAddress(value.sender);
+  if (!isRecord(value) || !isUuid(value.quoteId) || !isUuid(value.pickupAddressId)) return null;
   const recipient = parseInputAddress(value.recipient);
-  if (!sender || !recipient) return null;
+  if (!recipient) return null;
   if (value.shippingFeePayer !== "SENDER" && value.shippingFeePayer !== "RECIPIENT") return null;
   if (!Array.isArray(value.parcels) || value.parcels.length < 1 || value.parcels.length > 20) return null;
 
@@ -558,7 +618,7 @@ export function parseCreateShipmentInput(value: unknown): CreateShipmentInput | 
   return {
     quoteId: value.quoteId,
     merchantReference: value.merchantReference?.trim() || null,
-    sender,
+    pickupAddressId: value.pickupAddressId,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
     parcels,
