@@ -9,6 +9,7 @@ import {
   LoaderCircleIcon,
   MapPinIcon,
   PackageCheckIcon,
+  PrinterIcon,
   RouteIcon,
   ShieldAlertIcon,
   TruckIcon,
@@ -155,9 +156,14 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
           <div className="sm:text-right">
             <p className="text-xs font-black tracking-[0.14em] text-muted-foreground uppercase">Trạng thái</p>
             <p className="mt-2 font-heading text-xl font-black text-primary">{shipmentStatusLabels[shipment.status] ?? shipment.status}</p>
-            <Link href={`/tracking?code=${shipment.trackingCode}`} className="mt-2 inline-block text-sm font-bold text-primary hover:underline">
-              Mở trang tracking
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-2 sm:justify-end">
+              <Link href={`/shipments/${shipment.trackingCode}/labels`} className={buttonVariants({ size: "sm" })}>
+                <PrinterIcon /> In nhãn kiện
+              </Link>
+              <Link href={`/tracking?code=${shipment.trackingCode}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                Mở trang tracking
+              </Link>
+            </div>
           </div>
         </div>
         <div className="grid gap-4 border-t p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-4">
