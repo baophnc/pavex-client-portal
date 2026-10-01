@@ -106,23 +106,26 @@ export async function authenticatedBackendRequest<T>(
 
     let result = await call(accessToken);
 
+    // 403: the token may predate a role granted since (it lives 15 minutes), e.g. a shop that was
+    // just approved. A refreshed token carries the current permissions, so try once more.
     if (
       !result.ok &&
-      result.status === 401 &&
+      (result.status === 401 || result.status === 403) &&
       refreshToken &&
       !rotatedTokens
     ) {
       const refreshResult = await refreshAuthTokens(refreshToken);
 
-      if (!refreshResult.ok) {
+      if (refreshResult.ok) {
+        rotatedTokens = refreshResult.data;
+        result = await call(refreshResult.data.accessToken);
+      } else if (result.status === 401) {
         return {
           ok: false,
           response: failedBackendResponse(refreshResult, null),
         };
       }
-
-      rotatedTokens = refreshResult.data;
-      result = await call(refreshResult.data.accessToken);
+      // A 403 whose refresh failed stays the original 403.
     }
 
     if (!result.ok) {

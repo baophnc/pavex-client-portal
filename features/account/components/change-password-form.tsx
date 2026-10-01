@@ -25,6 +25,7 @@ import { useAccountSession } from "@/features/account/components/account-provide
 import {
   getPasswordPolicyChecks,
   meetsPasswordPolicy,
+  PASSWORD_REQUIREMENTS,
 } from "@/lib/auth/password-policy";
 import { cn } from "@/lib/utils";
 
@@ -33,14 +34,6 @@ type FieldErrors = {
   newPassword?: string;
   confirmPassword?: string;
 };
-
-const passwordRequirements = [
-  { key: "minLength", label: "Ít nhất 8 ký tự" },
-  { key: "uppercase", label: "Một chữ hoa" },
-  { key: "lowercase", label: "Một chữ thường" },
-  { key: "digit", label: "Một chữ số" },
-  { key: "special", label: "Một ký tự đặc biệt" },
-] as const;
 
 export function ChangePasswordForm() {
   const { clear } = useAccountSession();
@@ -236,7 +229,7 @@ export function ChangePasswordForm() {
             id="change-password-requirements"
             className="grid grid-cols-1 gap-x-4 gap-y-1 min-[420px]:grid-cols-2"
           >
-            {passwordRequirements.map(({ key, label }) => {
+            {PASSWORD_REQUIREMENTS.map(({ key, label }) => {
               const isMet = passwordChecks[key];
               const Icon = isMet ? CheckIcon : CircleIcon;
 
