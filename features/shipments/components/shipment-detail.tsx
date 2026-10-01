@@ -26,6 +26,7 @@ import {
   getShipmentDetail,
   requestShipmentCancellation,
 } from "@/features/shipments/api/shipments";
+import { ShipmentEditForm } from "@/features/shipments/components/shipment-edit-form";
 import type { Shipment, ShipmentAddress } from "@/lib/shipments/contracts";
 import {
   formatCurrency,
@@ -255,6 +256,10 @@ function DetailContent({ shipment, onUpdated }: { shipment: Shipment; onUpdated:
           <p className="mt-4 text-sm text-muted-foreground">Chưa có mốc hành trình mới.</p>
         )}
       </section>
+
+      {shipment.status === "AWAITING_PICKUP" && shipment.lifecycleStatus === "ACTIVE" ? (
+        <ShipmentEditForm shipment={shipment} onUpdated={onUpdated} />
+      ) : null}
 
       {shipment.status === "AWAITING_PICKUP" ? (
         <section className="rounded-3xl border border-destructive/20 bg-destructive/5 p-5 sm:p-6">

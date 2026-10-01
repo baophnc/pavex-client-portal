@@ -5,6 +5,7 @@ import {
   type ShipmentCreated,
   type ShipmentPage,
   type ShipmentStatus,
+  type UpdateShipmentInput,
   parsePublicTracking,
   parseShipment,
   parseShipmentCreated,
@@ -123,6 +124,19 @@ export async function requestShipmentCancellation(
   const payload = record(await request(
     `/api/shipments/${encodeURIComponent(trackingCode)}/cancel`,
     { method: "POST", body: JSON.stringify({ reason }) },
+  ));
+  const shipment = parseShipment(payload?.shipment);
+  if (!shipment) throw invalidResponse();
+  return shipment;
+}
+
+export async function requestShipmentUpdate(
+  trackingCode: string,
+  input: UpdateShipmentInput,
+): Promise<Shipment> {
+  const payload = record(await request(
+    `/api/shipments/${encodeURIComponent(trackingCode)}`,
+    { method: "PATCH", body: JSON.stringify(input) },
   ));
   const shipment = parseShipment(payload?.shipment);
   if (!shipment) throw invalidResponse();

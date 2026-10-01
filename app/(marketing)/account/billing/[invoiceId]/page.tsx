@@ -9,7 +9,7 @@ import { BillingAccessGate } from "@/features/billing/components/billing-gate";
 import { InvoiceDetail } from "@/features/billing/components/invoice-detail";
 
 export const metadata: Metadata = {
-  title: "Chi tiết hóa đơn | Pavex Express",
+  title: "Chi tiết hóa đơn",
 };
 
 export default async function InvoiceDetailPage({

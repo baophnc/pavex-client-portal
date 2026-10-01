@@ -7,7 +7,7 @@ import { MerchantAccessGate } from "@/features/account/components/merchant-gate"
 import { CreateShipmentForm } from "@/features/shipments/components/create-shipment-form";
 
 export const metadata: Metadata = {
-  title: "Tạo vận đơn | Pavex Express",
+  title: "Tạo vận đơn",
   description: "Tạo vận đơn nhiều kiện, tính cước và tự động phân tuyến qua mạng lưới Pavex.",
 };
 

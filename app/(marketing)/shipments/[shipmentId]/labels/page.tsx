@@ -8,7 +8,7 @@ import { MerchantAccessGate } from "@/features/account/components/merchant-gate"
 import { ShipmentLabels } from "@/features/shipments/components/shipment-labels";
 
 export const metadata: Metadata = {
-  title: "Nhãn kiện | Pavex Express",
+  title: "Nhãn kiện",
 };
 
 export default async function ShipmentLabelsPage({

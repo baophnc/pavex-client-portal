@@ -10,6 +10,7 @@ import {
   type ShipmentCreated,
   type ShipmentPage,
   type ShipmentStatus,
+  type UpdateShipmentInput,
   parsePublicTracking,
   parseShipment,
   parseShipmentCreated,
@@ -151,6 +152,30 @@ export async function createShipment(
 
   if (!shipment) {
     throw new ApiClientError("invalid-response", "Invalid created shipment response.");
+  }
+
+  return { ok: true, data: shipment };
+}
+
+export async function updateShipment(
+  accessToken: string,
+  trackingCode: string,
+  input: UpdateShipmentInput,
+): Promise<BackendResult<Shipment>> {
+  const response = await apiFetch(
+    `/api/v1/shipments/${encodeURIComponent(trackingCode)}`,
+    {
+      method: "PATCH",
+      headers: bearer(accessToken),
+      body: JSON.stringify(input),
+    },
+  );
+
+  if (!response.ok) return failureWithCode(response);
+  const shipment = parseShipment(await readJson(response));
+
+  if (!shipment) {
+    throw new ApiClientError("invalid-response", "Invalid updated shipment response.");
   }
 
   return { ok: true, data: shipment };
