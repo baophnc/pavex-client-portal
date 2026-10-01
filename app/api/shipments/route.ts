@@ -14,10 +14,14 @@ import {
 
 export const runtime = "nodejs";
 
-function merchantRequired() {
+/**
+ * A 403 without a code: the sign-in has no merchant role, even after the session was refreshed.
+ * Right after approval the role takes a few seconds to reach the account.
+ */
+function merchantRoleMissing() {
   return authError(
-    "MERCHANT_REQUIRED",
-    "Tài khoản Merchant cần được duyệt trước khi quản lý vận đơn.",
+    "MERCHANT_ROLE_MISSING",
+    "Tài khoản chưa có quyền cửa hàng. Nếu cửa hàng vừa được duyệt, vui lòng đợi vài giây rồi thử lại.",
     403,
   );
 }
@@ -42,7 +46,7 @@ export async function GET(request: NextRequest) {
     request,
     "get-shipments",
     (accessToken) => getShipments(accessToken, { status, cursor, query, limit: 20 }),
-    (failure) => failure.status === 403 ? merchantRequired() : null,
+    (failure) => failure.status === 403 ? merchantRoleMissing() : null,
   );
 
   if (!result.ok) return result.response;
@@ -104,6 +108,18 @@ export async function POST(request: NextRequest) {
 /** Tells the merchant which part of their account blocks ordering and where to fix it. */
 function createForbidden(code: string | undefined) {
   switch (code) {
+    case "merchant_required":
+      return authError(
+        "MERCHANT_REQUIRED",
+        "Tài khoản chưa có hồ sơ cửa hàng. Hãy đăng ký cửa hàng để tạo vận đơn.",
+        403,
+      );
+    case "merchant_not_active":
+      return authError(
+        "MERCHANT_NOT_ACTIVE",
+        "Cửa hàng chưa được duyệt nên chưa tạo được vận đơn.",
+        403,
+      );
     case "merchant_suspended":
       return authError(
         "MERCHANT_SUSPENDED",
@@ -123,7 +139,7 @@ function createForbidden(code: string | undefined) {
         403,
       );
     default:
-      return merchantRequired();
+      return merchantRoleMissing();
   }
 }
 

@@ -803,7 +803,7 @@ function FormErrorNotice({ error, pickupId }: { error: FormError; pickupId: stri
       <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
       <div>
         <p>{error.message}</p>
-        {error.code === "MERCHANT_REQUIRED" ? (
+        {error.code === "MERCHANT_REQUIRED" || error.code === "MERCHANT_NOT_ACTIVE" ? (
           <Link href="/merchant/onboarding" className={errorLinkClassName}>Xem trạng thái đăng ký đối tác</Link>
         ) : null}
         {(error.code === "PICKUP_ADDRESS_INVALID" || error.code === "ORIGIN_NOT_COVERED") && pickupId ? (
