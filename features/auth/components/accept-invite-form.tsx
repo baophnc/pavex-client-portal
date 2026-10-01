@@ -24,6 +24,7 @@ import {
 import {
   getPasswordPolicyChecks,
   meetsPasswordPolicy,
+  PASSWORD_REQUIREMENTS,
 } from "@/lib/auth/password-policy";
 import { cn } from "@/lib/utils";
 
@@ -35,14 +36,6 @@ type FieldErrors = {
   password?: string;
   confirmPassword?: string;
 };
-
-const passwordRequirements = [
-  { key: "minLength", label: "Ít nhất 8 ký tự" },
-  { key: "uppercase", label: "Một chữ hoa" },
-  { key: "lowercase", label: "Một chữ thường" },
-  { key: "digit", label: "Một chữ số" },
-  { key: "special", label: "Một ký tự đặc biệt" },
-] as const;
 
 export function AcceptInviteForm({ token }: AcceptInviteFormProps) {
   const [password, setPassword] = useState("");
@@ -242,7 +235,7 @@ export function AcceptInviteForm({ token }: AcceptInviteFormProps) {
           id="invitation-password-requirements"
           className="grid gap-x-3 gap-y-1 sm:grid-cols-2"
         >
-          {passwordRequirements.map(({ key, label }) => {
+          {PASSWORD_REQUIREMENTS.map(({ key, label }) => {
             const isMet = passwordChecks[key];
             const Icon = isMet ? CheckIcon : CircleIcon;
 
