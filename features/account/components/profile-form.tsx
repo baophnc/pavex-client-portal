@@ -3,6 +3,7 @@
 import {
   AlertCircleIcon,
   CalendarDaysIcon,
+  CameraIcon,
   CheckCircle2Icon,
   LoaderCircleIcon,
   MailCheckIcon,
@@ -11,7 +12,7 @@ import {
   UserRoundIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -147,6 +148,41 @@ export function AccountProfile() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
+
+  async function uploadAvatar(file: File) {
+    setAvatarError(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError("Chỉ nhận ảnh JPG, PNG hoặc WEBP.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError("Ảnh đại diện phải nhỏ hơn 2 MB.");
+      return;
+    }
+    const body = new FormData();
+    body.append("file", file);
+    setAvatarUploading(true);
+    try {
+      const response = await fetch("/api/auth/avatar", { method: "POST", body });
+      const payload = (await response.json().catch(() => null)) as
+        | { avatarUrl?: string | null; message?: string }
+        | null;
+      if (!response.ok) {
+        setAvatarError(payload?.message ?? "Không thể tải ảnh lên. Vui lòng thử lại.");
+        return;
+      }
+      setUser((current) => (current ? { ...current, avatarUrl: payload?.avatarUrl ?? null } : current));
+      router.refresh();
+    } catch {
+      setAvatarError("Không thể tải ảnh lên. Vui lòng thử lại.");
+    } finally {
+      setAvatarUploading(false);
+      if (avatarInput.current) avatarInput.current.value = "";
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -303,9 +339,43 @@ export function AccountProfile() {
     <div className="grid items-start gap-5 lg:grid-cols-[18rem_1fr]">
       <aside className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1.25rem_4rem_-2.5rem_color-mix(in_oklch,var(--foreground)_24%,transparent)]">
         <div className="bg-utility px-5 py-6 text-center text-white">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-white/12 text-lg font-black ring-1 ring-white/15">
-            {getInitials(user)}
+          <span className="relative mx-auto flex size-16 items-center justify-center overflow-hidden rounded-2xl bg-white/12 text-lg font-black ring-1 ring-white/15">
+            {user.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- served by the Pavex gateway, not a Next.js image source
+              <img src={user.avatarUrl} alt="Ảnh đại diện" className="size-full object-cover" />
+            ) : (
+              getInitials(user)
+            )}
+            {avatarUploading ? (
+              <span className="absolute inset-0 grid place-items-center bg-black/40">
+                <LoaderCircleIcon className="size-5 animate-spin" />
+              </span>
+            ) : null}
           </span>
+          <button
+            type="button"
+            disabled={avatarUploading}
+            onClick={() => avatarInput.current?.click()}
+            className="mx-auto mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/12 px-3 text-xs font-bold ring-1 ring-white/15 transition hover:bg-white/20 disabled:opacity-60"
+          >
+            <CameraIcon className="size-3.5" />
+            {user.avatarUrl ? "Đổi ảnh đại diện" : "Tải ảnh đại diện"}
+          </button>
+          <input
+            ref={avatarInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void uploadAvatar(file);
+            }}
+          />
+          {avatarError ? (
+            <p role="alert" className="mt-2 text-xs font-semibold text-red-200">
+              {avatarError}
+            </p>
+          ) : null}
           <p className="mt-4 truncate font-heading text-lg font-black">
             {getCustomerName(user)}
           </p>

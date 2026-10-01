@@ -310,6 +310,35 @@ export async function updateCustomerProfile(
   return { ok: true, data: null };
 }
 
+/** Replaces the signed-in user's profile photo (stored by the backend in MinIO). */
+export async function uploadAvatar(
+  accessToken: string,
+  file: File,
+): Promise<BackendResult<CurrentUser>> {
+  const body = new FormData();
+  body.append("file", file, file.name);
+  const response = await apiFetch("/api/v1/auth/me/avatar", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+    body,
+  });
+
+  if (!response.ok) {
+    return failureFrom(response);
+  }
+
+  const user = parseCurrentUser(await readJson(response));
+  if (!user) {
+    throw new ApiClientError(
+      "invalid-response",
+      "The current-user response did not match the expected contract.",
+    );
+  }
+  return { ok: true, data: user };
+}
+
 export async function changePassword(
   accessToken: string,
   input: ChangePasswordInput,
