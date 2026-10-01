@@ -171,9 +171,9 @@ export function GoogleSignInSection({
         </>
       ) : (
         <div className="rounded-xl border border-dashed bg-muted/35 px-4 py-3 text-center text-xs leading-5 text-muted-foreground">
-          Google Sign-In chưa được cấu hình. Thêm
+          Đăng nhập bằng Google chưa được bật. Thêm
           <code className="mx-1 font-mono text-foreground">GOOGLE_CLIENT_ID</code>
-          để bật tính năng.
+          vào <code className="font-mono text-foreground">.env.local</code> (xem docs/CHAY-LOCAL.md của backend).
         </div>
       )}
 
