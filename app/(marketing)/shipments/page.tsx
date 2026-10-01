@@ -5,7 +5,7 @@ import { MerchantAccessGate } from "@/features/account/components/merchant-gate"
 import { ShipmentList } from "@/features/shipments/components/shipment-list";
 
 export const metadata: Metadata = {
-  title: "Vận đơn của tôi | Pavex Express",
+  title: "Vận đơn của tôi",
   description: "Theo dõi và quản lý các vận đơn Merchant trên Pavex.",
 };
 

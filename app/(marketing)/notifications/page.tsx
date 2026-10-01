@@ -4,7 +4,7 @@ import { Container } from "@/components/layout/container";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
 
 export const metadata: Metadata = {
-  title: "Thông báo | Pavex Express",
+  title: "Thông báo",
   description: "Theo dõi cập nhật tài khoản và hành trình vận đơn Pavex.",
 };
 
