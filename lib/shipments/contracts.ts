@@ -204,6 +204,8 @@ export type ShipmentTimelineEvent = {
 export type Shipment = {
   trackingCode: string;
   merchantReference: string | null;
+  /** The saved pickup point the sender came from; null on shipments created before it was kept. */
+  pickupAddressId: string | null;
   status: ShipmentStatus;
   lifecycleStatus: ShipmentLifecycleStatus;
   sender: ShipmentAddress;
@@ -484,6 +486,7 @@ export function parseShipment(value: unknown): Shipment | null {
   if (
     !isString(value.trackingCode) ||
     !isNullableString(value.merchantReference) ||
+    !(value.pickupAddressId == null || isUuid(value.pickupAddressId)) ||
     !isCode(value.status) ||
     !oneOf(shipmentLifecycleStatuses, value.lifecycleStatus) ||
     !sender || !recipient ||
@@ -506,6 +509,7 @@ export function parseShipment(value: unknown): Shipment | null {
     merchantReference: value.merchantReference,
     status: value.status as ShipmentStatus,
     lifecycleStatus: value.lifecycleStatus,
+    pickupAddressId: (value.pickupAddressId as string | null | undefined) ?? null,
     sender,
     recipient,
     shippingFeePayer: value.shippingFeePayer,
@@ -636,4 +640,46 @@ export function isShipmentTrackingCode(value: string) {
 export function isTrackingCode(value: string) {
   const normalized = value.trim().toUpperCase();
   return shipmentCodePattern.test(normalized) || parcelCodePattern.test(normalized);
+}
+
+/**
+ * A merchant's edit before pickup: only the fields being changed are sent. An empty note or
+ * reference clears it; another pickup point must be in the shipment's ward.
+ */
+export type UpdateShipmentInput = {
+  recipientName?: string;
+  recipientPhone?: string;
+  recipientAddressLine?: string;
+  note?: string;
+  merchantReference?: string;
+  pickupAddressId?: string;
+};
+
+export function parseUpdateShipmentInput(value: unknown): UpdateShipmentInput | null {
+  if (!isRecord(value)) return null;
+  const limits: Record<Exclude<keyof UpdateShipmentInput, "pickupAddressId">, number> = {
+    recipientName: 120,
+    recipientPhone: 20,
+    recipientAddressLine: 500,
+    note: 1000,
+    merchantReference: 100,
+  };
+  const input: UpdateShipmentInput = {};
+  for (const [field, max] of Object.entries(limits) as [keyof typeof limits, number][]) {
+    const raw = value[field];
+    if (raw === undefined) continue;
+    if (typeof raw !== "string" || raw.length > max) return null;
+    input[field] = raw.trim();
+  }
+  if (value.pickupAddressId !== undefined) {
+    if (!isUuid(value.pickupAddressId)) return null;
+    input.pickupAddressId = value.pickupAddressId;
+  }
+  // Name, phone and street are required on a shipment, so they can be changed but not cleared.
+  if (input.recipientName === "" || input.recipientPhone === "" || input.recipientAddressLine === "") return null;
+  if (input.recipientPhone !== undefined) {
+    if (!isShipmentPhone(input.recipientPhone)) return null;
+    input.recipientPhone = normalizeShipmentPhone(input.recipientPhone);
+  }
+  return Object.keys(input).length ? input : null;
 }
