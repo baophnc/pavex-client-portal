@@ -26,8 +26,8 @@ export async function GET(
       if (failure.status === 404) return notFound();
       if (failure.status === 403) {
         return authError(
-          "MERCHANT_REQUIRED",
-          "Tài khoản Merchant cần được duyệt trước khi in nhãn kiện.",
+          "MERCHANT_ROLE_MISSING",
+          "Tài khoản chưa có quyền cửa hàng nên chưa in nhãn kiện được. Nếu cửa hàng vừa được duyệt, vui lòng đợi vài giây rồi tải lại.",
           403,
         );
       }

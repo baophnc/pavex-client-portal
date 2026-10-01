@@ -75,6 +75,35 @@ export function MerchantAccessGate({ children }: { children: ReactNode }) {
     return null;
   }
 
+  // Approved, but the merchant role reaches the sign-in a few seconds after the approval.
+  if (
+    account.merchant?.status === "Active" &&
+    !account.roles.includes("MERCHANT")
+  ) {
+    return (
+      <div className="rounded-3xl border bg-card px-6 py-10 text-center shadow-sm sm:px-10">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <StoreIcon className="size-7" />
+        </span>
+        <h2 className="mt-5 font-heading text-2xl font-black tracking-tight">
+          Cửa hàng đã được duyệt
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+          Hệ thống đang cấp quyền cửa hàng cho tài khoản của bạn, thường chỉ mất vài giây. Nếu
+          vẫn thấy thông báo này sau vài phút, vui lòng liên hệ Pavex.
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          className="mt-6"
+          onClick={() => void refresh()}
+        >
+          Kiểm tra lại
+        </Button>
+      </div>
+    );
+  }
+
   if (!account.capabilities.canManageShipments) {
     const hasApplication = account.merchant !== null;
 
