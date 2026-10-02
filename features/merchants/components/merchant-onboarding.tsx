@@ -33,9 +33,11 @@ import {
   updateMerchantApplication,
 } from "@/features/merchants/api/merchant-profile";
 import type { CurrentUser } from "@/lib/auth/contracts";
-import type {
-  MerchantProfile,
-  MerchantProfileInput,
+import {
+  type MerchantBusinessType,
+  merchantBusinessTypes,
+  type MerchantProfile,
+  type MerchantProfileInput,
 } from "@/lib/merchants/contracts";
 
 type FormValues = {
@@ -44,6 +46,13 @@ type FormValues = {
   contactPhone: string;
   contactEmail: string;
   taxCode: string;
+  businessType: string;
+  registrationNumber: string;
+  representativeName: string;
+  registeredAddress: string;
+  salesChannel: string;
+  productCategory: string;
+  expectedMonthlyOrders: string;
 };
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
@@ -54,7 +63,25 @@ const emptyValues: FormValues = {
   contactPhone: "",
   contactEmail: "",
   taxCode: "",
+  businessType: "",
+  registrationNumber: "",
+  representativeName: "",
+  registeredAddress: "",
+  salesChannel: "",
+  productCategory: "",
+  expectedMonthlyOrders: "",
 };
+
+const PRODUCT_CATEGORIES = [
+  "Thời trang, phụ kiện",
+  "Mỹ phẩm, chăm sóc cá nhân",
+  "Điện thoại, điện tử",
+  "Đồ gia dụng",
+  "Thực phẩm khô, đặc sản",
+  "Sách, văn phòng phẩm",
+  "Mẹ và bé",
+  "Đồ thể thao",
+];
 
 function valuesFromUser(user: CurrentUser): FormValues {
   return {
@@ -73,6 +100,13 @@ function valuesFromProfile(profile: MerchantProfile): FormValues {
     contactPhone: profile.contactPhone,
     contactEmail: profile.contactEmail ?? "",
     taxCode: profile.taxCode ?? "",
+    businessType: profile.details.businessType ?? "",
+    registrationNumber: profile.details.registrationNumber ?? "",
+    representativeName: profile.details.representativeName ?? "",
+    registeredAddress: profile.details.registeredAddress ?? "",
+    salesChannel: profile.details.salesChannel ?? "",
+    productCategory: profile.details.productCategory ?? "",
+    expectedMonthlyOrders: profile.details.expectedMonthlyOrders?.toString() ?? "",
   };
 }
 
@@ -104,6 +138,10 @@ function validate(values: FormValues): FieldErrors {
     errors.taxCode = "Mã số thuế không được vượt quá 50 ký tự.";
   }
 
+  if (values.expectedMonthlyOrders && !/^\d{1,8}$/.test(values.expectedMonthlyOrders)) {
+    errors.expectedMonthlyOrders = "Nhập số đơn là một số nguyên.";
+  }
+
   return errors;
 }
 
@@ -121,6 +159,11 @@ function MerchantDetails({ profile }: { profile: MerchantProfile }) {
     ["Số điện thoại", profile.contactPhone],
     ["Email liên hệ", profile.contactEmail || "Chưa cung cấp"],
     ["Mã số thuế", profile.taxCode || "Chưa cung cấp"],
+    ["Loại hình", merchantBusinessTypes.find((item) => item.value === profile.details.businessType)?.label ?? "Chưa cung cấp"],
+    ["Số giấy phép kinh doanh", profile.details.registrationNumber || "Chưa cung cấp"],
+    ["Người đại diện", profile.details.representativeName || "Chưa cung cấp"],
+    ["Kênh bán", profile.details.salesChannel || "Chưa cung cấp"],
+    ["Ngành hàng", profile.details.productCategory || "Chưa cung cấp"],
     ["Cập nhật lúc", formatDate(profile.updatedAt)],
   ];
 
@@ -312,6 +355,13 @@ export function MerchantOnboarding() {
       contactPhone: values.contactPhone.trim(),
       contactEmail: values.contactEmail.trim(),
       taxCode: values.taxCode.trim(),
+      businessType: values.businessType,
+      registrationNumber: values.registrationNumber.trim(),
+      representativeName: values.representativeName.trim(),
+      registeredAddress: values.registeredAddress.trim(),
+      salesChannel: values.salesChannel.trim(),
+      productCategory: values.productCategory.trim(),
+      expectedMonthlyOrders: values.expectedMonthlyOrders.trim(),
     };
     const errors = validate(normalized);
 
@@ -323,9 +373,18 @@ export function MerchantOnboarding() {
     }
 
     const input: MerchantProfileInput = {
-      ...normalized,
+      businessName: normalized.businessName,
+      contactName: normalized.contactName,
+      contactPhone: normalized.contactPhone,
       contactEmail: normalized.contactEmail || null,
       taxCode: normalized.taxCode || null,
+      businessType: (normalized.businessType || null) as MerchantBusinessType | null,
+      registrationNumber: normalized.registrationNumber || null,
+      representativeName: normalized.representativeName || null,
+      registeredAddress: normalized.registeredAddress || null,
+      salesChannel: normalized.salesChannel || null,
+      productCategory: normalized.productCategory || null,
+      expectedMonthlyOrders: normalized.expectedMonthlyOrders ? Number(normalized.expectedMonthlyOrders) : null,
     };
 
     setValues(normalized);
@@ -592,6 +651,60 @@ export function MerchantOnboarding() {
                 ) : null}
               </div>
             </div>
+
+            <fieldset className="mt-6 grid gap-5 border-t pt-5 sm:grid-cols-2" disabled={isSubmitting}>
+              <legend className="mb-1 text-sm font-semibold">
+                Thông tin kinh doanh{" "}
+                <span className="font-normal text-muted-foreground">(không bắt buộc, giúp bưu cục duyệt nhanh hơn)</span>
+              </legend>
+              <div className="grid gap-2">
+                <Label htmlFor="merchant-business-type">Loại hình</Label>
+                <select
+                  id="merchant-business-type"
+                  value={values.businessType}
+                  className="h-11 rounded-xl border bg-background px-3.5 text-sm"
+                  onChange={(event) => updateValue("businessType", event.target.value)}
+                >
+                  <option value="">Chọn loại hình</option>
+                  {merchantBusinessTypes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </div>
+              <TextField id="merchant-registration" label="Số giấy phép kinh doanh" value={values.registrationNumber} maxLength={50} placeholder="Số đăng ký hộ kinh doanh / doanh nghiệp" onChange={(value) => updateValue("registrationNumber", value)} />
+              <TextField id="merchant-representative" label="Người đại diện" value={values.representativeName} maxLength={200} placeholder="Họ tên trên giấy phép" onChange={(value) => updateValue("representativeName", value)} />
+              <TextField id="merchant-registered-address" label="Địa chỉ đăng ký kinh doanh" value={values.registeredAddress} maxLength={500} placeholder="Số nhà, đường, phường, tỉnh" onChange={(value) => updateValue("registeredAddress", value)} />
+              <TextField id="merchant-sales-channel" label="Kênh bán hàng" value={values.salesChannel} maxLength={500} placeholder="Link Shopee, TikTok Shop, fanpage hoặc website" onChange={(value) => updateValue("salesChannel", value)} />
+              <div className="grid gap-2">
+                <Label htmlFor="merchant-category">Ngành hàng chính</Label>
+                <Input
+                  id="merchant-category"
+                  list="merchant-categories"
+                  value={values.productCategory}
+                  maxLength={100}
+                  placeholder="Chọn hoặc tự nhập"
+                  className="h-11 rounded-xl px-3.5"
+                  onChange={(event) => updateValue("productCategory", event.target.value)}
+                />
+                <datalist id="merchant-categories">
+                  {PRODUCT_CATEGORIES.map((item) => <option key={item} value={item} />)}
+                </datalist>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="merchant-volume">Số đơn dự kiến mỗi tháng</Label>
+                <Input
+                  id="merchant-volume"
+                  inputMode="numeric"
+                  value={values.expectedMonthlyOrders}
+                  placeholder="Ví dụ: 300"
+                  className="h-11 rounded-xl px-3.5"
+                  aria-invalid={fieldErrors.expectedMonthlyOrders ? true : undefined}
+                  onChange={(event) => updateValue("expectedMonthlyOrders", event.target.value)}
+                />
+                {fieldErrors.expectedMonthlyOrders ? <p className="text-xs text-destructive">{fieldErrors.expectedMonthlyOrders}</p> : null}
+              </div>
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Sau khi được duyệt, tên, mã số thuế, loại hình, số giấy phép và người đại diện đã khai không đổi được nữa. Tài khoản ngân hàng nhận tiền thu hộ khai báo ở trang Đối soát.
+              </p>
+            </fieldset>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
@@ -621,6 +734,15 @@ export function MerchantOnboarding() {
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+function TextField({ id, label, value, maxLength, placeholder, onChange }: { id: string; label: string; value: string; maxLength: number; placeholder: string; onChange: (value: string) => void }) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} value={value} maxLength={maxLength} placeholder={placeholder} className="h-11 rounded-xl px-3.5" onChange={(event) => onChange(event.target.value)} />
     </div>
   );
 }

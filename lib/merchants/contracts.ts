@@ -6,6 +6,25 @@ export type MerchantStatus =
   | "Suspended"
   | "Rejected";
 
+export type MerchantBusinessType = "INDIVIDUAL" | "HOUSEHOLD" | "COMPANY";
+
+export const merchantBusinessTypes: { value: MerchantBusinessType; label: string }[] = [
+  { value: "INDIVIDUAL", label: "Cá nhân bán hàng online" },
+  { value: "HOUSEHOLD", label: "Hộ kinh doanh" },
+  { value: "COMPANY", label: "Doanh nghiệp" },
+];
+
+/** What a shop tells about its business; optional, and helps the hub approve it faster. */
+export type MerchantBusinessDetails = {
+  businessType: MerchantBusinessType | null;
+  registrationNumber: string | null;
+  representativeName: string | null;
+  registeredAddress: string | null;
+  salesChannel: string | null;
+  productCategory: string | null;
+  expectedMonthlyOrders: number | null;
+};
+
 export type MerchantProfile = {
   id: string;
   businessName: string;
@@ -13,6 +32,7 @@ export type MerchantProfile = {
   contactPhone: string;
   contactEmail: string | null;
   taxCode: string | null;
+  details: MerchantBusinessDetails;
   status: MerchantStatus;
   statusReason: string | null;
   statusChangedAt: string;
@@ -27,7 +47,7 @@ export type MerchantProfileInput = {
   contactPhone: string;
   contactEmail: string | null;
   taxCode: string | null;
-};
+} & Partial<MerchantBusinessDetails>;
 
 export type MerchantPickupAddressInput = {
   name: string;
@@ -108,6 +128,33 @@ export function parseMerchantProfileInput(
     typeof value.contactPhone === "string" ? value.contactPhone.trim() : "";
   const contactEmail = optionalTrimmedString(value.contactEmail, 320);
   const taxCode = optionalTrimmedString(value.taxCode, 50);
+  const businessType = value.businessType === null || value.businessType === undefined || value.businessType === ""
+    ? null
+    : merchantBusinessTypes.some((item) => item.value === value.businessType)
+      ? (value.businessType as MerchantBusinessType)
+      : undefined;
+  const registrationNumber = optionalTrimmedString(value.registrationNumber, 50);
+  const representativeName = optionalTrimmedString(value.representativeName, 200);
+  const registeredAddress = optionalTrimmedString(value.registeredAddress, 500);
+  const salesChannel = optionalTrimmedString(value.salesChannel, 500);
+  const productCategory = optionalTrimmedString(value.productCategory, 100);
+  const expectedMonthlyOrders = value.expectedMonthlyOrders === null || value.expectedMonthlyOrders === undefined || value.expectedMonthlyOrders === ""
+    ? null
+    : Number.isInteger(value.expectedMonthlyOrders) && (value.expectedMonthlyOrders as number) >= 0 && (value.expectedMonthlyOrders as number) <= 10_000_000
+      ? (value.expectedMonthlyOrders as number)
+      : undefined;
+
+  if (
+    businessType === undefined ||
+    registrationNumber === undefined ||
+    representativeName === undefined ||
+    registeredAddress === undefined ||
+    salesChannel === undefined ||
+    productCategory === undefined ||
+    expectedMonthlyOrders === undefined
+  ) {
+    return null;
+  }
 
   if (
     businessName.length === 0 ||
@@ -128,6 +175,13 @@ export function parseMerchantProfileInput(
     contactPhone,
     contactEmail,
     taxCode,
+    businessType,
+    registrationNumber,
+    representativeName,
+    registeredAddress,
+    salesChannel,
+    productCategory,
+    expectedMonthlyOrders,
   };
 }
 
@@ -170,6 +224,15 @@ export function parseMerchantProfile(value: unknown): MerchantProfile | null {
     contactPhone: value.contactPhone,
     contactEmail: value.contactEmail,
     taxCode: value.taxCode,
+    details: {
+      businessType: merchantBusinessTypes.some((item) => item.value === value.businessType) ? (value.businessType as MerchantBusinessType) : null,
+      registrationNumber: typeof value.registrationNumber === "string" ? value.registrationNumber : null,
+      representativeName: typeof value.representativeName === "string" ? value.representativeName : null,
+      registeredAddress: typeof value.registeredAddress === "string" ? value.registeredAddress : null,
+      salesChannel: typeof value.salesChannel === "string" ? value.salesChannel : null,
+      productCategory: typeof value.productCategory === "string" ? value.productCategory : null,
+      expectedMonthlyOrders: typeof value.expectedMonthlyOrders === "number" ? value.expectedMonthlyOrders : null,
+    },
     status,
     statusReason,
     statusChangedAt: value.statusChangedAt,
