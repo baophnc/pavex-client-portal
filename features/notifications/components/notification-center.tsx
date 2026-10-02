@@ -42,6 +42,7 @@ const filters: Array<{ value: NotificationFilter; label: string }> = [
 
 const categoryLabels: Record<NotificationCategory, string> = {
   Shipment: "Vận đơn",
+  Operations: "Công việc",
   Account: "Tài khoản",
   Billing: "Thanh toán",
   System: "Hệ thống",

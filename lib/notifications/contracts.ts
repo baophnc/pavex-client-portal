@@ -1,5 +1,6 @@
 export const notificationCategories = [
   "Shipment",
+  "Operations",
   "Account",
   "Billing",
   "System",
@@ -74,8 +75,8 @@ export function parseNotification(value: unknown): UserNotification | null {
     !isRecord(value) ||
     !isUuid(value.id) ||
     !isString(value.code) ||
-    !notificationCategories.includes(value.category as NotificationCategory) ||
-    !notificationSeverities.includes(value.severity as NotificationSeverity) ||
+    !isString(value.category) ||
+    !isString(value.severity) ||
     !isString(value.title) ||
     !isString(value.body) ||
     !isSafeActionUrl(value.actionUrl) ||
@@ -88,7 +89,17 @@ export function parseNotification(value: unknown): UserNotification | null {
     return null;
   }
 
-  return value as UserNotification;
+  // A category or severity added on the server later reads as a plain notice instead of breaking
+  // the whole inbox.
+  return {
+    ...(value as UserNotification),
+    category: notificationCategories.includes(value.category as NotificationCategory)
+      ? (value.category as NotificationCategory)
+      : "System",
+    severity: notificationSeverities.includes(value.severity as NotificationSeverity)
+      ? (value.severity as NotificationSeverity)
+      : "Info",
+  };
 }
 
 export function parseNotificationPage(value: unknown): NotificationPage | null {

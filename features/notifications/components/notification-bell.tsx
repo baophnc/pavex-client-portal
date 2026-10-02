@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 
 const categoryLabels: Record<NotificationCategory, string> = {
   Shipment: "Vận đơn",
+  Operations: "Công việc",
   Account: "Tài khoản",
   Billing: "Thanh toán",
   System: "Hệ thống",
