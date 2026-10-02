@@ -8,7 +8,7 @@ import { StatementList } from "@/features/billing/components/statement-list";
 
 export const metadata: Metadata = {
   title: "Đối soát tiền thu hộ",
-  description: "Theo dõi tiền thu hộ, cước vận chuyển được cấn trừ và các lần Pavex chuyển tiền cho Merchant.",
+  description: "Theo dõi tiền thu hộ, cước vận chuyển được cấn trừ và các lần Pavex chuyển tiền cho shop.",
 };
 
 export default function SettlementsPage() {

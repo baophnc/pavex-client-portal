@@ -123,7 +123,7 @@ function createForbidden(code: string | undefined) {
     case "merchant_suspended":
       return authError(
         "MERCHANT_SUSPENDED",
-        "Tài khoản Merchant đang bị tạm ngưng nên chưa tạo được vận đơn. Vui lòng liên hệ Pavex để được hỗ trợ.",
+        "Tài khoản shop đang bị tạm ngưng nên chưa tạo được vận đơn. Vui lòng liên hệ Pavex để được hỗ trợ.",
         403,
       );
     case "identity_not_eligible":
@@ -170,7 +170,7 @@ function createRejection(code: string | undefined) {
     case "pickup_address_not_found":
       return authError(
         "PICKUP_ADDRESS_INVALID",
-        "Điểm lấy hàng này không còn tồn tại hoặc không thuộc Merchant của bạn. Vui lòng chọn lại điểm lấy hàng.",
+        "Điểm lấy hàng này không còn tồn tại hoặc không thuộc shop của bạn. Vui lòng chọn lại điểm lấy hàng.",
         400,
       );
     case "pickup_address_invalid":

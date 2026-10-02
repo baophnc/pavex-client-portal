@@ -16,6 +16,8 @@ import {
   parseShipmentCreated,
   parseShipmentPage,
 } from "./contracts";
+import { type ShopStats, parseShopStats } from "@/lib/shop/contracts";
+
 import { type ShipmentLabels, parseShipmentLabels } from "./label-contracts";
 
 async function readJson(response: Response) {
@@ -203,4 +205,23 @@ export async function cancelShipment(
   }
 
   return { ok: true, data: shipment };
+}
+
+export async function getShopStats(
+  accessToken: string,
+  range: { from: string; to: string },
+): Promise<BackendResult<ShopStats>> {
+  const search = new URLSearchParams(range);
+  const response = await apiFetch(`/api/v1/shipments/stats?${search}`, {
+    headers: bearer(accessToken),
+  });
+
+  if (!response.ok) return failureFrom(response);
+  const stats = parseShopStats(await readJson(response));
+
+  if (!stats) {
+    throw new ApiClientError("invalid-response", "Invalid shop stats response.");
+  }
+
+  return { ok: true, data: stats };
 }

@@ -54,12 +54,12 @@ export function BillingAccessGate({ children }: { children: ReactNode }) {
         <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <ReceiptTextIcon className="size-7" />
         </span>
-        <h2 className="mt-5 font-heading text-2xl font-black tracking-tight">Billing dành cho Merchant đang hoạt động</h2>
+        <h2 className="mt-5 font-heading text-2xl font-black tracking-tight">Hoá đơn dành cho shop đã được duyệt</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-          Khi hồ sơ Merchant được duyệt, bạn có thể xem hóa đơn, đối chiếu vận đơn và thanh toán trực tuyến qua PayOS tại đây.
+          Khi hồ sơ shop được duyệt, bạn có thể xem hóa đơn, đối chiếu vận đơn và thanh toán trực tuyến qua PayOS tại đây.
         </p>
         <Link href="/merchant/onboarding" className={buttonVariants({ size: "lg", className: "mt-6" })}>
-          Xem hồ sơ Merchant
+          Xem hồ sơ shop
         </Link>
       </div>
     );

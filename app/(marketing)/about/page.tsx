@@ -83,7 +83,7 @@ export default function AboutPage() {
           <InfoCard
             icon={UsersRoundIcon}
             title="Trải nghiệm theo đúng vai trò"
-            description="Customer và Merchant dùng cùng ngôn ngữ vận đơn nhưng giao diện chỉ hiển thị chức năng phù hợp với nhu cầu và quyền truy cập của tài khoản."
+            description="Khách hàng và shop dùng cùng ngôn ngữ vận đơn nhưng giao diện chỉ hiển thị chức năng phù hợp với nhu cầu và quyền truy cập của tài khoản."
           />
         </div>
       </ContentSection>
@@ -129,7 +129,7 @@ export default function AboutPage() {
           <InfoCard
             icon={ShieldCheckIcon}
             title="Quyền truy cập rõ ràng"
-            description="Tài khoản chỉ được dùng đúng trải nghiệm dành cho vai trò phù hợp; các chức năng quản trị được tách khỏi website Customer và Merchant."
+            description="Tài khoản chỉ được dùng đúng trải nghiệm dành cho vai trò phù hợp; các chức năng quản trị được tách khỏi website Khách hàng và shop."
           />
           <InfoCard
             icon={ScanLineIcon}

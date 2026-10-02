@@ -27,7 +27,7 @@ function notFound() {
 function merchantRequired() {
   return authError(
     "MERCHANT_REQUIRED",
-    "Chỉ Merchant đang hoạt động mới có thể quản lý điểm lấy hàng.",
+    "Chỉ shop đã được duyệt mới có thể quản lý điểm lấy hàng.",
     403,
   );
 }

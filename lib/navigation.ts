@@ -12,7 +12,13 @@ export const primaryNavigation = [
     href: "/shipments/new",
     children: [
       {
-        label: "Vận đơn của tôi",
+        label: "Tổng quan shop",
+        href: "/shop",
+        audience: "merchant",
+        description: "Đơn đang xử lý, giao thành công và tiền thu hộ của shop.",
+      },
+      {
+        label: "Đơn hàng của shop",
         href: "/shipments",
         audience: "merchant",
         description: "Xem trạng thái, phí và hành trình các vận đơn.",

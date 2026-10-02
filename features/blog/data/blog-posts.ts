@@ -103,7 +103,7 @@ export const blogPosts: readonly BlogPost[] = [
         heading: "Khi nào nên ưu tiên Standard?",
         paragraphs: [
           "Standard phù hợp với các đơn hàng có khoảng thời gian nhận linh hoạt, hàng dự trữ, đơn bổ sung không khẩn cấp hoặc trường hợp người gửi cần tối ưu chi phí trên nhiều vận đơn.",
-          "Với merchant, việc phân loại đơn theo deadline trước khi tạo vận đơn giúp tránh dùng dịch vụ nhanh cho mọi đơn một cách không cần thiết.",
+          "Với shop, việc phân loại đơn theo deadline trước khi tạo vận đơn giúp tránh dùng dịch vụ nhanh cho mọi đơn một cách không cần thiết.",
         ],
       },
       {
@@ -416,7 +416,7 @@ export const blogPosts: readonly BlogPost[] = [
         bullets: [
           "Kiểm tra số tiền trên đơn bán hàng hoặc thỏa thuận với người nhận.",
           "Không cộng thêm khoản chưa được người nhận biết vào COD.",
-          "Phân biệt tiền hàng với phí giao mà merchant tự thỏa thuận với khách.",
+          "Phân biệt tiền hàng với phí giao mà shop tự thỏa thuận với khách.",
           "Xem lại toàn bộ thông tin trước khi xác nhận tạo vận đơn.",
         ],
       },
@@ -638,7 +638,7 @@ export const blogPosts: readonly BlogPost[] = [
       {
         heading: "Địa chỉ thường dùng vẫn cần được kiểm tra lại",
         paragraphs: [
-          "Sổ địa chỉ giúp giảm thao tác nhập lại nhưng địa chỉ thực tế có thể thay đổi theo thời gian. Với merchant, việc kiểm tra dữ liệu trước khi tạo mỗi vận đơn đặc biệt quan trọng khi đơn đến từ nhiều kênh bán hàng.",
+          "Sổ địa chỉ giúp giảm thao tác nhập lại nhưng địa chỉ thực tế có thể thay đổi theo thời gian. Với shop, việc kiểm tra dữ liệu trước khi tạo mỗi vận đơn đặc biệt quan trọng khi đơn đến từ nhiều kênh bán hàng.",
         ],
       },
       {

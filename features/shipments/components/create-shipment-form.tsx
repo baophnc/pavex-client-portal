@@ -755,7 +755,7 @@ function PaymentSplit({
         </p>
       </div>
       <div className="rounded-2xl border bg-surface-subtle p-4">
-        <p className="text-xs font-semibold text-muted-foreground">Merchant trả cước</p>
+        <p className="text-xs font-semibold text-muted-foreground">Shop trả cước</p>
         <p className="mt-1 font-heading text-lg font-black tabular-nums">
           {formatCurrency(recipientPaysFee ? 0 : shippingFee)}
         </p>

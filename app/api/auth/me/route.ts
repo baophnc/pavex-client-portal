@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     const response = authError(
       "WEB_ACCESS_DENIED",
-      "Tài khoản này không được phép sử dụng Customer & Merchant Web.",
+      "Tài khoản này không được phép sử dụng website khách hàng và shop của Pavex.",
       403,
     );
     clearSessionCookies(response);

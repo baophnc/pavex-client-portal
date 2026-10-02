@@ -50,7 +50,7 @@ async function request(path: string, init?: RequestInit) {
     throw new MerchantRequestError(
       typeof message === "string"
         ? message
-        : "Không thể xử lý đơn đăng ký Merchant. Vui lòng thử lại.",
+        : "Không thể xử lý đơn đăng ký mở shop. Vui lòng thử lại.",
       typeof code === "string" ? code : "REQUEST_FAILED",
     );
   }
@@ -73,7 +73,7 @@ function merchantFromPayload(payload: unknown, nullable = false) {
     !("merchant" in payload)
   ) {
     throw new MerchantRequestError(
-      "Phản hồi Merchant không hợp lệ. Vui lòng thử lại.",
+      "Phản hồi từ máy chủ không hợp lệ. Vui lòng thử lại.",
       "INVALID_RESPONSE",
     );
   }
@@ -86,7 +86,7 @@ function merchantFromPayload(payload: unknown, nullable = false) {
 
   if (!merchant) {
     throw new MerchantRequestError(
-      "Phản hồi Merchant không hợp lệ. Vui lòng thử lại.",
+      "Phản hồi từ máy chủ không hợp lệ. Vui lòng thử lại.",
       "INVALID_RESPONSE",
     );
   }

@@ -67,7 +67,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Đăng nhập an toàn. Tiếp tục công việc liền mạch.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-white/62">
-            Truy cập đúng trải nghiệm dành cho tài khoản Customer, Merchant hoặc các chức năng cá nhân được Pavex cho phép.
+            Truy cập đúng trải nghiệm dành cho tài khoản khách hàng, shop hoặc các chức năng cá nhân được Pavex cho phép.
           </p>
 
           <div className="mt-10 grid gap-3">

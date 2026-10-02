@@ -174,7 +174,7 @@ export function PayoutAccountCard() {
       ) : (
         <div role="alert" className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
           {error ?? "Chưa có tài khoản nhận tiền. Pavex chưa thể chuyển tiền thu hộ cho bạn."}
-          {!canEdit ? " Chỉ chủ tài khoản Merchant mới thêm được tài khoản nhận tiền." : null}
+          {!canEdit ? " Chỉ chủ shop mới thêm được tài khoản nhận tiền." : null}
         </div>
       )}
     </section>

@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         "/account/",
         "/merchant/",
         "/notifications",
+        "/shop",
         "/shipments/",
         "/complete-profile",
         "/forgot-password",

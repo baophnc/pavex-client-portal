@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       failure.status === 404
         ? authError(
             "MERCHANT_APPLICATION_NOT_FOUND",
-            "Không tìm thấy đơn đăng ký Merchant.",
+            "Không tìm thấy đơn đăng ký mở shop.",
             404,
           )
         : failure.status === 409
