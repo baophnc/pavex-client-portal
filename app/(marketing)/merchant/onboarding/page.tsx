@@ -5,8 +5,8 @@ import { AccountNavigation } from "@/features/account/components/account-nav";
 import { MerchantOnboarding } from "@/features/merchants/components/merchant-onboarding";
 
 export const metadata: Metadata = {
-  title: "Đăng ký đối tác Merchant",
-  description: "Đăng ký và theo dõi trạng thái đối tác Merchant Pavex.",
+  title: "Đăng ký mở shop",
+  description: "Đăng ký và theo dõi trạng thái mở shop trên Pavex.",
 };
 
 export default function MerchantOnboardingPage() {
@@ -19,7 +19,7 @@ export default function MerchantOnboardingPage() {
             Merchant Pavex
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Mở thêm không gian vận hành dành cho người bán trên chính tài khoản Customer của bạn.
+            Mở thêm không gian vận hành dành cho người bán trên chính tài khoản khách hàng của bạn.
           </p>
         </div>
 

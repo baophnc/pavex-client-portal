@@ -52,7 +52,7 @@ export function MerchantAccessGate({ children }: { children: ReactNode }) {
           <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
           <div>
             <h2 className="font-heading text-lg font-black">
-              Chưa thể kiểm tra quyền Merchant
+              Chưa thể kiểm tra quyền bán hàng
             </h2>
             <p className="mt-1 text-sm leading-6">
               {error ?? "Vui lòng thử lại sau ít phút."}
@@ -113,12 +113,12 @@ export function MerchantAccessGate({ children }: { children: ReactNode }) {
           <StoreIcon className="size-7" />
         </span>
         <p className="mt-5 text-xs font-black tracking-[0.14em] text-primary uppercase">
-          Không gian Merchant
+          Không gian shop
         </p>
         <h2 className="mt-2 font-heading text-2xl font-black tracking-tight">
           {hasApplication
-            ? "Quyền Merchant chưa hoạt động"
-            : "Chức năng này dành cho Merchant"}
+            ? "Shop chưa được kích hoạt"
+            : "Chức năng này dành cho shop"}
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
           {hasApplication
@@ -129,7 +129,7 @@ export function MerchantAccessGate({ children }: { children: ReactNode }) {
           href="/merchant/onboarding"
           className={buttonVariants({ size: "lg", className: "mt-6" })}
         >
-          {hasApplication ? "Xem hồ sơ Merchant" : "Đăng ký Merchant"}
+          {hasApplication ? "Xem hồ sơ shop" : "Đăng ký mở shop"}
           <ArrowRightIcon data-icon="inline-end" />
         </Link>
       </div>

@@ -9,7 +9,6 @@ import {
   LogOutIcon,
   MapPinnedIcon,
   MenuIcon,
-  PackageOpenIcon,
   PackageSearchIcon,
   StoreIcon,
   UserRoundIcon,
@@ -31,6 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccountSession } from "@/features/account/components/account-provider";
+import { shopChannelLinks } from "@/features/shop/channel-links";
+import { VerifiedShopBadge } from "@/features/shop/components/verified-badge";
 import { logout } from "@/features/auth/api/logout";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import type { AccountContext } from "@/lib/account/contracts";
@@ -316,7 +317,8 @@ function MobileNavigation({
                     <MapPinnedIcon />
                     Sổ địa chỉ
                   </Link>
-                  {account?.capabilities.canManageMerchantProfile ? (
+                  {account?.capabilities.canManageMerchantProfile &&
+                  !account.capabilities.canManageShipments ? (
                     <Link
                       href="/merchant/onboarding"
                       className={buttonVariants({
@@ -327,31 +329,35 @@ function MobileNavigation({
                     >
                       <StoreIcon />
                       {account.merchant?.status === "Active"
-                        ? "Hồ sơ Merchant"
-                        : "Trở thành Merchant"}
+                        ? "Hồ sơ shop"
+                        : "Mở shop bán hàng"}
                     </Link>
                   ) : null}
                   {account?.capabilities.canManageShipments ? (
-                    <>
-                      <Link
-                        href="/shipments"
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "lg",
-                        })}
-                        onClick={() => setOpen(false)}
-                      >
-                        <PackageOpenIcon />
-                        Vận đơn Merchant
-                      </Link>
-                      <Link
-                        href="/shipments/new"
-                        className={buttonVariants({ size: "lg" })}
-                        onClick={() => setOpen(false)}
-                      >
-                        Tạo vận đơn
-                      </Link>
-                    </>
+                    <div className="mt-2 grid gap-2 rounded-xl border bg-background p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-black text-foreground">Kênh bán hàng</p>
+                        {account.merchant?.status === "Active" ? <VerifiedShopBadge /> : null}
+                      </div>
+                      {shopChannelLinks.map((link) => {
+                        const Icon = link.icon;
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            className={buttonVariants({
+                              variant: link.href === "/shipments/new" ? "default" : "ghost",
+                              size: "lg",
+                              className: "justify-start",
+                            })}
+                            onClick={() => setOpen(false)}
+                          >
+                            <Icon />
+                            {link.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   ) : null}
                 </div>
               )}
@@ -437,17 +443,50 @@ function DesktopSessionActions({
       <ThemeSwitcher />
       <NotificationBell enabled />
       {account?.capabilities.canManageShipments ? (
-        <Link href="/shipments/new" className={buttonVariants({ size: "lg" })}>
-          Tạo vận đơn
-          <ArrowRightIcon data-icon="inline-end" />
-        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button size="lg" aria-label="Mở menu kênh bán hàng" />}
+          >
+            <StoreIcon />
+            Kênh bán hàng
+            <ChevronDownIcon className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={10} className="w-60 p-2">
+            {account.merchant?.status === "Active" ? (
+              <>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="grid gap-1.5 px-2 py-2">
+                    <span className="truncate text-sm font-bold text-foreground">
+                      {account.merchant.businessName}
+                    </span>
+                    <VerifiedShopBadge className="w-fit" />
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
+            {shopChannelLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <DropdownMenuItem
+                  key={link.href}
+                  render={<Link href={link.href} />}
+                  className="px-2.5 py-2.5"
+                >
+                  <Icon />
+                  {link.label}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : account?.capabilities.canManageMerchantProfile ? (
         <Link
           href="/merchant/onboarding"
           className={buttonVariants({ variant: "outline", size: "lg" })}
         >
           <StoreIcon />
-          Merchant
+          Mở shop
         </Link>
       ) : null}
       <DropdownMenu>
@@ -476,6 +515,9 @@ function DesktopSessionActions({
               <span className="truncate font-normal text-muted-foreground">
                 {user.email}
               </span>
+              {account?.merchant?.status === "Active" ? (
+                <VerifiedShopBadge className="mt-1 w-fit" />
+              ) : null}
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -493,15 +535,6 @@ function DesktopSessionActions({
             >
               <UserRoundIcon />
               Hoàn thiện hồ sơ
-            </DropdownMenuItem>
-          ) : null}
-          {account?.capabilities.canManageShipments ? (
-            <DropdownMenuItem
-              render={<Link href="/shipments" />}
-              className="px-2.5 py-2.5"
-            >
-              <PackageOpenIcon />
-              Vận đơn Merchant
             </DropdownMenuItem>
           ) : null}
           {account?.capabilities.canManageMerchantProfile ? (
@@ -522,15 +555,16 @@ function DesktopSessionActions({
               Sổ địa chỉ
             </DropdownMenuItem>
           ) : null}
-          {user.profileStatus === "Completed" ? (
+          {user.profileStatus === "Completed" &&
+          !account?.capabilities.canManageShipments ? (
             <DropdownMenuItem
               render={<Link href="/merchant/onboarding" />}
               className="px-2.5 py-2.5"
             >
               <StoreIcon />
               {account?.merchant?.status === "Active"
-                ? "Hồ sơ Merchant"
-                : "Trở thành Merchant"}
+                ? "Hồ sơ shop"
+                : "Mở shop bán hàng"}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem

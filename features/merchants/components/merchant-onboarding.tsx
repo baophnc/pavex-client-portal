@@ -188,25 +188,25 @@ function MerchantStatusPanel({ profile }: { profile: MerchantProfile }) {
       eyebrow: "Đã nhận hồ sơ",
       title: "Đơn đăng ký đang chờ duyệt",
       description:
-        "Pavex đang kiểm tra thông tin kinh doanh. Bạn vẫn dùng tài khoản Customer bình thường trong thời gian chờ.",
+        "Pavex đang kiểm tra thông tin kinh doanh. Bạn vẫn dùng tài khoản khách hàng bình thường trong thời gian chờ.",
       iconClass: "bg-amber-100 text-amber-700",
       panelClass: "border-amber-200/70 ",
     },
     Active: {
       icon: BadgeCheckIcon,
       eyebrow: "Đối tác đã xác minh",
-      title: "Tài khoản Merchant đã hoạt động",
+      title: "Tài khoản shop đã hoạt động",
       description:
-        "Quyền Merchant đã được cấp ngay trên tài khoản hiện tại. Bạn không cần đăng xuất hay tạo tài khoản mới.",
+        "Quyền bán hàng đã được cấp ngay trên tài khoản hiện tại. Bạn không cần đăng xuất hay tạo tài khoản mới.",
       iconClass: "bg-emerald-100 text-emerald-700",
       panelClass: "border-emerald-200/70 ",
     },
     Suspended: {
       icon: BanIcon,
-      eyebrow: "Quyền Merchant tạm ngưng",
-      title: "Không gian Merchant đang bị tạm ngưng",
+      eyebrow: "Quyền bán hàng tạm ngưng",
+      title: "Không gian shop đang bị tạm ngưng",
       description:
-        "Tài khoản Customer của bạn vẫn hoạt động. Liên hệ Pavex để được hỗ trợ mở lại quyền Merchant.",
+        "Tài khoản khách hàng của bạn vẫn hoạt động. Liên hệ Pavex để được hỗ trợ mở lại quyền bán hàng.",
       iconClass: "bg-orange-100 text-orange-700",
       panelClass: "border-orange-200/70 ",
     },
@@ -263,7 +263,7 @@ function MerchantSkeleton() {
   return (
     <div
       className="grid gap-5 lg:grid-cols-[18rem_1fr]"
-      aria-label="Đang tải đăng ký Merchant"
+      aria-label="Đang tải đăng ký mở shop"
     >
       <Skeleton className="h-72 rounded-2xl" />
       <Skeleton className="h-[32rem] rounded-2xl" />
@@ -415,7 +415,7 @@ export function MerchantOnboarding() {
       setFormError(
         error instanceof MerchantRequestError
           ? error.message
-          : "Không thể gửi đăng ký Merchant. Vui lòng thử lại.",
+          : "Không thể gửi đăng ký mở shop. Vui lòng thử lại.",
       );
     } finally {
       setIsSubmitting(false);
@@ -435,7 +435,7 @@ export function MerchantOnboarding() {
         <div className="flex items-start gap-3 text-destructive">
           <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
           <div>
-            <p className="font-bold">Không thể tải đăng ký Merchant</p>
+            <p className="font-bold">Không thể tải đăng ký mở shop</p>
             <p className="mt-1 text-sm leading-6">{loadError}</p>
           </div>
         </div>
@@ -468,14 +468,14 @@ export function MerchantOnboarding() {
           Bán hàng, Pavex lo giao vận
         </h2>
         <p className="mt-2 text-sm leading-6 text-white/68">
-          Dùng chung tài khoản Customer và mở thêm không gian Merchant sau khi
+          Dùng chung tài khoản khách hàng và mở thêm không gian shop sau khi
           được xác minh.
         </p>
         <ul className="mt-6 grid gap-4 text-sm">
           {[
             [FileCheck2Icon, "Một hồ sơ, không cần tạo tài khoản mới"],
-            [ShieldCheckIcon, "Quyền Merchant chỉ mở sau khi duyệt"],
-            [CheckCircle2Icon, "Tài khoản Customer luôn được giữ riêng"],
+            [ShieldCheckIcon, "Quyền bán hàng chỉ mở sau khi duyệt"],
+            [CheckCircle2Icon, "Tài khoản khách hàng luôn được giữ riêng"],
           ].map(([Icon, text]) => (
             <li key={text as string} className="flex items-start gap-3">
               <Icon className="mt-0.5 size-4 shrink-0 text-brand-accent" />
@@ -504,7 +504,7 @@ export function MerchantOnboarding() {
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
                 {profile
                   ? "Điều chỉnh theo phản hồi của Pavex trước khi gửi duyệt lại."
-                  : "Cung cấp thông tin chính để Pavex xác minh Merchant."}
+                  : "Cung cấp thông tin chính để Pavex xác minh shop."}
               </p>
             </div>
           </div>

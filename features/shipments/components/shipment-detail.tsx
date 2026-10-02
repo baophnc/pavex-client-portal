@@ -91,7 +91,7 @@ function CollectionSection({ shipment }: { shipment: Shipment }) {
         <InfoBox label="Người nhận trả" value={formatCurrency(collection.amountToCollect)} />
         <InfoBox label="Trong đó tiền thu hộ" value={formatCurrency(collection.codAmount)} />
         <InfoBox label="Trong đó cước người nhận trả" value={formatCurrency(collection.recipientShippingFee)} />
-        <InfoBox label="Merchant trả cước" value={formatCurrency(collection.merchantShippingFee)} />
+        <InfoBox label="Shop trả cước" value={formatCurrency(collection.merchantShippingFee)} />
       </dl>
       {collection.collectedAmount !== null && collection.collectedAt ? (
         <p className="mt-4 text-sm text-muted-foreground">

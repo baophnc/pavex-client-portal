@@ -284,10 +284,10 @@ export const pageCarouselContent: Record<MarketingPageKey, PageCarouselContent> 
         eyebrow: "Trải nghiệm",
         title: "Mỗi vai trò nhìn thấy đúng phần việc của mình",
         description:
-          "Khách hàng và merchant dùng chung ngôn ngữ vận hành nhưng có luồng nghiệp vụ và quyền truy cập phù hợp.",
-        highlights: ["Khách hàng", "Merchant", "Đội ngũ vận hành"],
+          "Khách hàng và shop dùng chung ngôn ngữ vận hành nhưng có luồng nghiệp vụ và quyền truy cập phù hợp.",
+        highlights: ["Khách hàng", "Shop", "Đội ngũ vận hành"],
         href: "/merchant/onboarding",
-        actionLabel: "Tìm hiểu Merchant",
+        actionLabel: "Tìm hiểu về shop",
       },
     ],
   },

@@ -34,7 +34,9 @@ const filters: Array<{ value: ShipmentStatus | ""; label: string }> = [
   { value: "AWAITING_PICKUP", label: "Chờ lấy" },
   { value: "IN_TRANSIT", label: "Đang vận chuyển" },
   { value: "OUT_FOR_DELIVERY", label: "Đang giao" },
+  { value: "DELIVERY_FAILED", label: "Giao chưa thành công" },
   { value: "DELIVERED", label: "Đã giao" },
+  { value: "RETURNING", label: "Đang hoàn" },
   { value: "CANCELLED", label: "Đã hủy" },
 ];
 
@@ -92,8 +94,8 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ShipmentList() {
-  const [status, setStatus] = useState<ShipmentStatus | "">("");
+export function ShipmentList({ initialStatus = "" }: { initialStatus?: ShipmentStatus | "" }) {
+  const [status, setStatus] = useState<ShipmentStatus | "">(initialStatus);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ShipmentSummary[]>([]);
@@ -239,7 +241,7 @@ export function ShipmentList() {
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {error.code === "MERCHANT_REQUIRED" ? (
               <Link href="/merchant/onboarding" className={buttonVariants({ size: "lg" })}>
-                Xem đăng ký Merchant
+                Xem đăng ký mở shop
               </Link>
             ) : error.code === "UNAUTHENTICATED" ? (
               <Link href="/login" className={buttonVariants({ size: "lg" })}>Đăng nhập</Link>

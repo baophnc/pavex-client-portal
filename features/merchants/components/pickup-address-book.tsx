@@ -184,7 +184,7 @@ export function PickupAddressBook() {
             </div>
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Đây là địa chỉ vận hành của Merchant và được dùng làm người gửi khi tạo vận đơn.
+            Đây là địa chỉ vận hành của shop và được dùng làm người gửi khi tạo vận đơn.
             Nó tách biệt với sổ địa chỉ cá nhân phía trên.
           </p>
         </div>
@@ -208,12 +208,12 @@ export function PickupAddressBook() {
         </div>
       ) : isMerchant === false ? (
         <div className="rounded-2xl border border-dashed bg-card p-6">
-          <p className="font-black">Tính năng dành cho Merchant</p>
+          <p className="font-black">Tính năng dành cho shop</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Đăng ký và được duyệt Merchant để thiết lập điểm lấy hàng phục vụ tạo vận đơn.
+            Đăng ký và được duyệt mở shop để thiết lập điểm lấy hàng phục vụ tạo vận đơn.
           </p>
           <Button render={<Link href="/merchant/onboarding" />} className="mt-4">
-            Đăng ký Merchant
+            Đăng ký mở shop
           </Button>
         </div>
       ) : loadError ? (

@@ -118,7 +118,7 @@ function DetailContent({ invoice, onReload }: { invoice: CustomerInvoice; onRelo
       <section className="overflow-hidden rounded-3xl border bg-card shadow-sm">
         <div className="flex flex-col gap-5 bg-surface-subtle p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7">
           <div>
-            <p className="text-xs font-black tracking-[0.14em] text-muted-foreground uppercase">Hóa đơn Merchant</p>
+            <p className="text-xs font-black tracking-[0.14em] text-muted-foreground uppercase">Hoá đơn của shop</p>
             <h1 className="mt-2 break-all font-mono text-xl font-black text-primary sm:text-3xl">{invoice.invoiceNumber}</h1>
             <p className="mt-2 text-sm text-muted-foreground">Phát hành {formatDateTime(invoice.issuedAt)} · Hạn {formatDateTime(invoice.dueAt)}</p>
           </div>

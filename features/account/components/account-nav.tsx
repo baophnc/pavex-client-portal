@@ -2,6 +2,7 @@
 
 import {
   CreditCardIcon,
+  LayoutDashboardIcon,
   MapPinnedIcon,
   ScaleIcon,
   ShieldCheckIcon,
@@ -35,7 +36,7 @@ const commerceItems = [
   },
   {
     href: "/merchant/onboarding",
-    label: "Đối tác Merchant",
+    label: "Shop của tôi",
     icon: StoreIcon,
   },
 ] as const;
@@ -48,13 +49,19 @@ export function AccountNavigation() {
     false;
   const canReadBilling =
     account?.user.permissionCodes.includes("billing.invoices.read-own") ?? false;
+  const isVerifiedShop =
+    account?.merchant?.status === "Active" &&
+    (account.capabilities.canManageShipments ?? false);
   const navigationItems = [
+    ...(isVerifiedShop
+      ? [{ href: "/shop", label: "Tổng quan shop", icon: LayoutDashboardIcon }]
+      : []),
     ...personalItems,
     ...(canUseCommerceFeatures
       ? commerceItems.map((item) =>
           item.href === "/merchant/onboarding" &&
           account?.merchant?.status === "Active"
-            ? { ...item, label: "Hồ sơ Merchant" }
+            ? { ...item, label: "Hồ sơ shop" }
             : item,
         )
       : []),

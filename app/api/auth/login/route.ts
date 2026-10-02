@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       await revokeRejectedSession(result.data.refreshToken);
       return authError(
         "WEB_ACCESS_DENIED",
-        "Tài khoản này không được phép sử dụng Customer & Merchant Web.",
+        "Tài khoản này không được phép sử dụng website khách hàng và shop của Pavex.",
         403,
       );
     }

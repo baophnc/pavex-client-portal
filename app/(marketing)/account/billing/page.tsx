@@ -6,8 +6,8 @@ import { BillingAccessGate } from "@/features/billing/components/billing-gate";
 import { InvoiceList } from "@/features/billing/components/invoice-list";
 
 export const metadata: Metadata = {
-  title: "Hóa đơn Merchant",
-  description: "Theo dõi hóa đơn và thanh toán Merchant qua PayOS.",
+  title: "Hoá đơn của shop",
+  description: "Theo dõi hóa đơn và thanh toán của shop qua PayOS.",
 };
 
 export default function BillingPage() {

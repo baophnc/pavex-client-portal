@@ -21,7 +21,7 @@ export default function AddressesPage() {
               Sổ địa chỉ
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-              Lưu địa chỉ giao nhận thường dùng. Nếu bạn là Merchant, quản lý
+              Lưu địa chỉ giao nhận thường dùng. Nếu bạn là shop, quản lý
               điểm lấy hàng vận hành ở khu vực riêng bên dưới.
             </p>
           </div>
@@ -36,7 +36,7 @@ export default function AddressesPage() {
               Địa chỉ thường dùng
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Lưu người nhận và các địa chỉ giao nhận hay dùng. Các địa chỉ này không thay thế điểm lấy hàng Merchant.
+              Lưu người nhận và các địa chỉ giao nhận hay dùng. Các địa chỉ này không thay thế điểm lấy hàng của shop.
             </p>
           </div>
           <AddressBook />
