@@ -2,12 +2,9 @@ import "server-only";
 
 import type { NextRequest, NextResponse } from "next/server";
 
-import {
-  type BackendFailure,
-  type BackendResult,
-  refreshAuthTokens,
-} from "@/lib/auth/backend";
+import { type BackendFailure, type BackendResult } from "@/lib/auth/backend";
 import type { AuthTokens } from "@/lib/auth/contracts";
+import { refreshSessionTokens } from "@/lib/auth/refresh-coordinator";
 import {
   authError,
   backendFailureResponse,
@@ -91,7 +88,7 @@ export async function authenticatedBackendRequest<T>(
         return { ok: false, response: unauthenticatedResponse() };
       }
 
-      const refreshResult = await refreshAuthTokens(refreshToken);
+      const refreshResult = await refreshSessionTokens(refreshToken);
 
       if (!refreshResult.ok) {
         return {
@@ -114,7 +111,7 @@ export async function authenticatedBackendRequest<T>(
       refreshToken &&
       !rotatedTokens
     ) {
-      const refreshResult = await refreshAuthTokens(refreshToken);
+      const refreshResult = await refreshSessionTokens(refreshToken);
 
       if (refreshResult.ok) {
         rotatedTokens = refreshResult.data;

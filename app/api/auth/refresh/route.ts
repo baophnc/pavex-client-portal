@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { refreshAuthTokens } from "@/lib/auth/backend";
+import { refreshSessionTokens } from "@/lib/auth/refresh-coordinator";
 import {
   authError,
   authJson,
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await refreshAuthTokens(refreshToken);
+    const result = await refreshSessionTokens(refreshToken);
 
     if (!result.ok) {
       const response = backendFailureResponse(result);
