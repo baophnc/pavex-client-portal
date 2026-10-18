@@ -51,6 +51,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Docker image runs the traced server in .next/standalone (see Dockerfile).
+  output: "standalone",
   poweredByHeader: false,
   async headers() {
     return [

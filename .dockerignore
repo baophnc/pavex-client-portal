@@ -10,3 +10,6 @@ pnpm-debug.log*
 Dockerfile*
 compose*.yaml
 compose*.yml
+.claude
+coverage
+.DS_Store
