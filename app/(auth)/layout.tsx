@@ -15,8 +15,8 @@ export const metadata: Metadata = privatePageMetadata;
 const highlights = [
   {
     icon: LockKeyholeIcon,
-    title: "Phiên được bảo vệ phía máy chủ",
-    description: "Thông tin phiên nhạy cảm không được lưu trong JavaScript của trình duyệt.",
+    title: "Đăng nhập được bảo vệ",
+    description: "Phiên đăng nhập được giữ an toàn, các trang web khác không thể đọc hay dùng lại.",
   },
   {
     icon: BadgeCheckIcon,
@@ -26,7 +26,7 @@ const highlights = [
   {
     icon: SparklesIcon,
     title: "Trải nghiệm gọn và liền mạch",
-    description: "Tập trung vào tác vụ chính với luồng xác thực rõ ràng trên mọi kích thước màn hình.",
+    description: "Đăng nhập nhanh, rõ ràng trên cả điện thoại lẫn máy tính.",
   },
 ] as const;
 

@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       if (result.upstreamCode === "invalid_google_token") {
         return authError(
           "INVALID_GOOGLE_TOKEN",
-          "Google ID token không hợp lệ hoặc không khớp Google Client ID của Pavex.",
+          "Không thể xác minh tài khoản Google này. Vui lòng thử lại.",
           401,
         );
       }
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       if (result.upstreamCode === "google_authentication_not_configured") {
         return authError(
           "GOOGLE_NOT_CONFIGURED",
-          "Google Sign-In chưa được cấu hình trên Auth Service.",
+          "Đăng nhập bằng Google tạm thời chưa dùng được. Vui lòng đăng nhập bằng email.",
           503,
         );
       }

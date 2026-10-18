@@ -26,7 +26,7 @@ export default async function ShipmentLabelsPage({
             <ArrowLeftIcon /> Quay lại vận đơn
           </Link>
           <h1 className="mt-4 font-heading text-3xl font-black tracking-tight sm:text-4xl">Nhãn kiện</h1>
-          <p className="mt-2 text-sm text-muted-foreground">QR được tạo trực tiếp trong trình duyệt từ payload đã ký của backend, không gửi dữ liệu sang dịch vụ QR bên thứ ba.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Mã QR được tạo ngay trên máy của bạn, thông tin vận đơn không được gửi cho bên thứ ba.</p>
         </div>
         <MerchantAccessGate>
           <ShipmentLabels shipmentId={shipmentId} />

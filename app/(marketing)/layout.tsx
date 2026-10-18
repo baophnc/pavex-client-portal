@@ -1,7 +1,7 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AccountProvider } from "@/features/account/components/account-provider";
-import { SupportChatWidget } from "@/features/support/components/support-chat-widget";
+import { SupportContactButton } from "@/features/support/components/support-contact-button";
 
 export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
@@ -17,7 +17,7 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
-      <SupportChatWidget />
+      <SupportContactButton />
     </AccountProvider>
   );
 }

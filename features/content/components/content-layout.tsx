@@ -40,7 +40,9 @@ export function ContentSection({
   children,
   muted = false,
   className,
+  id,
 }: {
+  id?: string;
   eyebrow?: string;
   title?: string;
   description?: string;
@@ -49,7 +51,7 @@ export function ContentSection({
   className?: string;
 }) {
   return (
-    <section className={cn("border-b py-14 sm:py-20", muted && "bg-surface-subtle", className)}>
+    <section id={id} className={cn("scroll-mt-20 border-b py-14 sm:py-20", muted && "bg-surface-subtle", className)}>
       <Container>
         {title ? (
           <div className="mb-8 max-w-3xl">
