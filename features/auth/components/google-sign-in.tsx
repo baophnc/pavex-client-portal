@@ -137,6 +137,11 @@ export function GoogleSignInSection({
     };
   }, [clientId, handleCredential, isScriptReady]);
 
+  // Without a client ID the Google option is left out; only developers get the setup hint.
+  if (!clientId && process.env.NODE_ENV !== "development") {
+    return null;
+  }
+
   return (
     <div className="mt-7">
       {clientId ? (
@@ -150,7 +155,7 @@ export function GoogleSignInSection({
             }}
             onError={() => {
               setError(
-                "Không thể tải Google Sign-In. Vui lòng kiểm tra mạng.",
+                "Không thể tải nút đăng nhập Google. Vui lòng kiểm tra kết nối mạng.",
               );
             }}
           />
@@ -164,7 +169,7 @@ export function GoogleSignInSection({
             {isSubmitting ? (
               <span className="absolute inset-0 flex items-center justify-center rounded-md bg-background/85 text-sm font-bold">
                 <LoaderCircleIcon className="mr-2 size-4 animate-spin" />
-                Đang tạo phiên Pavex...
+                Đang đăng nhập...
               </span>
             ) : null}
           </div>

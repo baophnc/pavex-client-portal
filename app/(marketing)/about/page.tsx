@@ -124,7 +124,7 @@ export default function AboutPage() {
           <InfoCard
             icon={BoxesIcon}
             title="Dữ liệu trước, giao diện sau"
-            description="Tính năng được xây quanh dữ liệu thật của vận đơn và kiện hàng để giao diện không tạo ra một trạng thái mà backend không thể giải thích."
+            description="Tính năng được xây quanh dữ liệu thật của vận đơn, nên mọi trạng thái bạn thấy đều khớp với những gì đang xảy ra với kiện hàng."
           />
           <InfoCard
             icon={ShieldCheckIcon}

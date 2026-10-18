@@ -581,7 +581,7 @@ export function AccountProfile() {
               </span>
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              Backend hiện chưa hỗ trợ thay đổi email tài khoản.
+              Email đăng nhập không thể tự đổi. Nếu cần đổi email, hãy gửi yêu cầu cho bộ phận hỗ trợ.
             </p>
           </div>
         </div>

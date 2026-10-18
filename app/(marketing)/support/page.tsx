@@ -165,6 +165,7 @@ export default function SupportPage() {
       </ContentSection>
 
       <ContentSection
+        id="gui-yeu-cau"
         muted
         eyebrow="Cần thêm trợ giúp"
         title="Mô tả vấn đề bạn đang gặp"

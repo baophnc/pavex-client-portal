@@ -218,7 +218,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
 
       <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <LockKeyholeIcon className="size-3.5 text-emerald-600" />
-        Thông tin phiên không được lưu trong JavaScript.
+        Phiên đăng nhập của bạn được bảo vệ an toàn.
       </p>
     </form>
   );
