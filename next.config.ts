@@ -24,6 +24,8 @@ const contentSecurityPolicy = [
   "font-src 'self'",
   `connect-src 'self' https://accounts.google.com/gsi/${isDev ? " ws: wss:" : ""}`,
   "frame-src https://accounts.google.com/gsi/",
+  // Reading an uploaded .xlsx (bulk orders) unzips it in a worker that the library starts from a blob: URL.
+  "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

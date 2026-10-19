@@ -18,6 +18,7 @@ import {
 } from "./contracts";
 import { type ShopStats, parseShopStats } from "@/lib/shop/contracts";
 
+import { type BulkCreateInput, type BulkRowResult, parseBulkResults } from "./bulk";
 import { type ShipmentLabels, parseShipmentLabels } from "./label-contracts";
 
 async function readJson(response: Response) {
@@ -224,4 +225,28 @@ export async function getShopStats(
   }
 
   return { ok: true, data: stats };
+}
+
+/** Pricing and booking each row takes a moment; a slice of rows gets more time than one call. */
+const BULK_TIMEOUT_MS = 60_000;
+
+export async function createShipmentsBulk(
+  accessToken: string,
+  input: BulkCreateInput,
+): Promise<BackendResult<BulkRowResult[]>> {
+  const response = await apiFetch("/api/v1/shipments/bulk", {
+    method: "POST",
+    headers: bearer(accessToken),
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(BULK_TIMEOUT_MS),
+  });
+
+  if (!response.ok) return failureWithCode(response);
+  const results = parseBulkResults(await readJson(response));
+
+  if (!results) {
+    throw new ApiClientError("invalid-response", "Invalid bulk shipment response.");
+  }
+
+  return { ok: true, data: results };
 }
