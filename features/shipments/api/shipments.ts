@@ -11,6 +11,7 @@ import {
   parseShipmentCreated,
   parseShipmentPage,
 } from "@/lib/shipments/contracts";
+import { type BulkCreateInput, type BulkRowResult, parseBulkResults } from "@/lib/shipments/bulk";
 import { type ShipmentLabels, parseShipmentLabels } from "@/lib/shipments/label-contracts";
 
 type ErrorPayload = { error?: { code?: unknown; message?: unknown; trackingCode?: unknown } };
@@ -158,4 +159,12 @@ function invalidResponse() {
     "INVALID_RESPONSE",
     502,
   );
+}
+
+/** One slice of a spreadsheet upload; the BFF answers per row with a message a shop owner can act on. */
+export async function createShipmentsBulk(input: BulkCreateInput): Promise<BulkRowResult[]> {
+  const payload = await request("/api/shipments/bulk", { method: "POST", body: JSON.stringify(input) });
+  const results = parseBulkResults(payload);
+  if (!results) throw invalidResponse();
+  return results;
 }

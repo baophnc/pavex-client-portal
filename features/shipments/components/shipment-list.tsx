@@ -6,6 +6,7 @@ import {
   BoxIcon,
   LoaderCircleIcon,
   PackageOpenIcon,
+  FileSpreadsheetIcon,
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
@@ -185,9 +186,14 @@ export function ShipmentList({ initialStatus = "" }: { initialStatus?: ShipmentS
             </Button>
           ))}
         </div>
-        <Link href="/shipments/new" className={buttonVariants({ size: "lg", className: "h-10" })}>
-          <PlusIcon /> Tạo vận đơn
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/shipments/import" className={buttonVariants({ variant: "outline", size: "lg", className: "h-10" })}>
+            <FileSpreadsheetIcon /> Tạo từ Excel
+          </Link>
+          <Link href="/shipments/new" className={buttonVariants({ size: "lg", className: "h-10" })}>
+            <PlusIcon /> Tạo vận đơn
+          </Link>
+        </div>
       </div>
 
       <form

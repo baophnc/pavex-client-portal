@@ -21,9 +21,14 @@ export default function CreateShipmentPage() {
           <p className="mt-4 text-base leading-7 text-muted-foreground">
             Khai báo người gửi, người nhận và từng kiện để tính cước, sau đó chọn dịch vụ phù hợp trước khi xác nhận vận đơn.
           </p>
-          <Link href="/shipments" className={buttonVariants({ variant: "link", className: "mt-2 px-0" })}>
-            Xem danh sách vận đơn
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-5">
+            <Link href="/shipments" className={buttonVariants({ variant: "link", className: "px-0" })}>
+              Xem danh sách vận đơn
+            </Link>
+            <Link href="/shipments/import" className={buttonVariants({ variant: "link", className: "px-0" })}>
+              Có nhiều đơn? Tạo hàng loạt từ Excel
+            </Link>
+          </div>
         </div>
         <MerchantAccessGate>
           <CreateShipmentForm />
